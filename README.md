@@ -16,7 +16,7 @@
 - [x] 方案设计 v0.1：分镜、挑战、模型、数据、分工、失败设计、视觉规范（[docs/02-厄尔尼诺方案设计.md](docs/02-厄尔尼诺方案设计.md)）
 - [x] 任务板与接口约定 v0.1（待两人确认，[docs/03-任务板与接口约定.md](docs/03-任务板与接口约定.md)）
 - [x] T0 技术验证 + T1 骨架：M1–M4 测试通过、单文件构建、场景截图（[docs/04-T0技术验证记录.md](docs/04-T0技术验证记录.md)）
-- [x] T8 前置：真实海岸线底图（Natural Earth 50m，见 [docs/04 §八](docs/04-T0技术验证记录.md)，截图 docs/assets/map-final.png）
+- [x] T8 前置：真实海岸线底图（Natural Earth 50m，见 [docs/04 §八](docs/04-T0技术验证记录.md)，截图 [docs/assets/preview-final.png](docs/assets/preview-final.png)）
 - [ ] M1 数据模块（尹）/ M2 视觉组件（李）——接口已留好，src/data/content.ts 与 src/components/DiscoveryCard.ts 可直接开工
 - [ ] 制作过程文档 / 2 分钟演示视频 / 在线演示部署
 

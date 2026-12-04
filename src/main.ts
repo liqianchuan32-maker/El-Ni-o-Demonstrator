@@ -205,6 +205,7 @@ function frame(ts: number): void {
     t: cur.t + (next.t - cur.t) * partial,
     h: cur.h + (next.h - cur.h) * partial,
     wind: cur.wind + (next.wind - cur.wind) * partial,
+    time: ts / 1000,
   };
 
   if (sceneCtx) drawScene(sceneCtx, sceneView, state);

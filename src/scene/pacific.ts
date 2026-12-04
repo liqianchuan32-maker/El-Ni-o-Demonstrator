@@ -13,6 +13,8 @@ export interface SceneState {
   t: number;
   h: number;
   wind: number;
+  /** 帧时间（秒），用于海流/箭头的细微动画；不传则用 performance.now()。 */
+  time?: number;
 }
 
 const LON_MIN = 100;
@@ -246,6 +248,105 @@ function drawTongue(ctx: CanvasRenderingContext2D, v: Viewport, s: SceneState): 
   }
 }
 
+
+// ---------------------------------------------------------------- 海流粒子
+
+interface FlowParticle {
+  lon: number;
+  lat: number;
+  age: number;
+  phase: number;
+  speed: number;
+}
+
+let flowParticles: FlowParticle[] = [];
+let flowView: Viewport | null = null;
+let flowClock = 0;
+
+function seedFlow(count: number): FlowParticle[] {
+  const arr: FlowParticle[] = [];
+  for (let i = 0; i < count; i++) {
+    arr.push({
+      lon: 106 + Math.random() * 182,
+      lat: -21 + Math.random() * 42,
+      age: Math.random() * 3,
+      phase: Math.random() * Math.PI * 2,
+      speed: 0.7 + Math.random() * 0.65,
+    });
+  }
+  return arr;
+}
+
+function ensureFlow(v: Viewport): void {
+  if (flowParticles.length > 0 && flowView && flowView.width === v.width && flowView.height === v.height) {
+    return;
+  }
+  flowParticles = seedFlow(260);
+  flowView = { width: v.width, height: v.height };
+}
+
+/** 海流粒子：随风向漂移的短拖尾，让"水在动"看得见。 */
+function drawFlow(ctx: CanvasRenderingContext2D, v: Viewport, s: SceneState): void {
+  ensureFlow(v);
+  const now = s.time ?? performance.now() / 1000;
+  const dt = flowClock > 0 ? clamp(now - flowClock, 0.001, 0.05) : 1 / 60;
+  flowClock = now;
+
+  const strength = clamp(Math.abs(s.wind - 0.25) / 1.0, 0, 1);
+  const warm = s.wind > 0.55;
+  const u = (s.wind - 0.25) * 6.5; // 经度/秒
+  const cr = warm ? 255 : 125;
+  const cg = warm ? 186 : 211;
+  const cb = warm ? 120 : 252;
+
+  ctx.save();
+  ctx.lineCap = "round";
+  for (const p of flowParticles) {
+    const drift = Math.sin(p.lon * 0.045 + p.phase) * 0.55 + Math.sin(p.lat * 0.3 + now * 0.55 + p.phase * 1.7) * 0.3;
+    p.lon += u * p.speed * dt;
+    p.lat += drift * dt * 0.55;
+    p.age += dt;
+
+    if (p.lon > 289) {
+      p.lon = 108 + (p.lon - 289);
+      p.lat = -20 + Math.random() * 40;
+      p.age = 0;
+    } else if (p.lon < 106) {
+      p.lon = 288 - (106 - p.lon);
+      p.lat = -20 + Math.random() * 40;
+      p.age = 0;
+    }
+    if (p.lat > 23 || p.lat < -23) {
+      p.lat = clamp(p.lat, -21, 21);
+      p.age = 0;
+    }
+
+    const edge = Math.min(clamp((p.lon - 106) / 6, 0, 1), clamp((289 - p.lon) / 6, 0, 1), clamp((23 - Math.abs(p.lat)) / 4, 0, 1));
+    const fade = Math.min(1, p.age / 0.6) * edge;
+    const gust = 0.5 + 0.5 * Math.sin(now * 1.6 - p.lon * 0.14 + p.phase);
+    const a = (0.06 + (0.18 + 0.24 * gust) * strength + 0.04 * Math.sin(p.phase + now * 1.4)) * fade;
+    if (a < 0.012) continue;
+
+    const tail = 0.9 + 0.85 * strength;
+    const p0 = project([p.lon, p.lat], v);
+    const p1 = project([p.lon - u * tail, p.lat - drift * 0.4], v);
+    const g = ctx.createLinearGradient(p1.x, p1.y, p0.x, p0.y);
+    g.addColorStop(0, `rgba(${cr},${cg},${cb},0)`);
+    g.addColorStop(1, `rgba(${cr},${cg},${cb},${a})`);
+    ctx.strokeStyle = g;
+    ctx.lineWidth = 0.9 + 0.8 * strength + (p.speed - 0.7) * 1.2;
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+    ctx.lineTo(p0.x, p0.y);
+    ctx.stroke();
+    ctx.fillStyle = `rgba(${cr},${cg},${cb},${Math.min(0.9, a * 1.3)})`;
+    ctx.beginPath();
+    ctx.arc(p0.x, p0.y, 0.9 + 0.7 * p.speed, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawWind(ctx: CanvasRenderingContext2D, v: Viewport, s: SceneState): void {
   const east = s.wind > 0.42;
   const strength = clamp(Math.abs(s.wind - 0.25) / 1.0, 0, 1);
@@ -253,30 +354,39 @@ function drawWind(ctx: CanvasRenderingContext2D, v: Viewport, s: SceneState): vo
   const alpha = 0.30 + 0.50 * strength;
   const color = east ? `rgba(255, 186, 120, ${alpha})` : `rgba(125, 211, 252, ${alpha})`;
 
+  const now = s.time ?? performance.now() / 1000;
   ctx.save();
   ctx.strokeStyle = color;
   ctx.lineWidth = 1.1 + strength * 1.3;
   ctx.lineCap = "round";
   for (const lat of [-16, -10, -4, 4, 10, 16]) {
-    for (let lon = 150; lon <= 284; lon += 11) {
+    const rowPhase = lat * 0.37;
+    for (let lon = 150; lon <= 284; lon += 12) {
       const p = project([lon, lat], v);
       const dir = east ? 1 : -1;
-      const half = len * (0.55 + 0.45 * Math.sin((lon + lat) * 0.12));
+      // 阵风带：一条自西向东（反相时向西）流动的亮度波 + 轻微呼吸
+      const gust = Math.sin(now * 1.6 - lon * 0.14 + rowPhase);
+      const breath = Math.sin(now * 2.4 + lon * 0.08 + lat * 0.25);
+      ctx.globalAlpha = clamp(0.62 + 0.24 * gust + 0.12 * breath, 0.28, 1);
+      const lenK = 0.62 + 0.30 * Math.sin((lon + lat) * 0.12 + now * 0.9);
+      const half = len * lenK;
+      const bob = Math.sin(now * 1.1 + lon * 0.09 + lat * 0.4) * 1.5;
+      const y = p.y + bob;
       ctx.beginPath();
-      ctx.moveTo(p.x - dir * half * 0.5, p.y);
-      ctx.lineTo(p.x + dir * half * 0.5, p.y);
+      ctx.moveTo(p.x - dir * half * 0.5, y);
+      ctx.lineTo(p.x + dir * half * 0.5, y);
       ctx.stroke();
       const tipX = p.x + dir * half * 0.5;
-      const tipY = p.y;
-      const head = Math.max(4, len * 0.30);
+      const head = Math.max(3.5, half * 0.28);
       ctx.beginPath();
-      ctx.moveTo(tipX, tipY);
-      ctx.lineTo(tipX - dir * head, tipY - head * 0.55);
-      ctx.moveTo(tipX, tipY);
-      ctx.lineTo(tipX - dir * head, tipY + head * 0.55);
+      ctx.moveTo(tipX, y);
+      ctx.lineTo(tipX - dir * head, y - head * 0.55);
+      ctx.moveTo(tipX, y);
+      ctx.lineTo(tipX - dir * head, y + head * 0.55);
       ctx.stroke();
     }
   }
+  ctx.globalAlpha = 1;
   ctx.restore();
 }
 
@@ -331,6 +441,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, v: Viewport, s: SceneSt
   }
 
   drawTongue(ctx, v, s);
+  drawFlow(ctx, v, s);
   drawWind(ctx, v, s);
 
   ctx.drawImage(cached.land.canvas, 0, 0, v.width, v.height);
