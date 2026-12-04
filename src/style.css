@@ -1,0 +1,378 @@
+:root {
+  --bg: #0a1024;
+  --panel: #0e1730;
+  --panel-2: #101c3a;
+  --line: #1e2b4d;
+  --text: #e6eef8;
+  --muted: #8b9bb8;
+  --warm: #ff7a45;
+  --cool: #38bdf8;
+  --gold: #ffd166;
+  --ok: #34d399;
+  --warn: #fbbf24;
+  --bad: #f87171;
+  --mono: "SF Mono", "Cascadia Mono", "JetBrains Mono", Consolas, monospace;
+  --sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  overflow: hidden;
+}
+
+#app {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+}
+
+#scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(4, 8, 20, 0.55) 100%);
+}
+
+.topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 26px;
+  pointer-events: none;
+}
+
+.brand {
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--warm);
+  box-shadow: 0 0 12px var(--warm);
+}
+
+.brand em {
+  font-style: normal;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.18em;
+}
+
+.clock {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: 0.12em;
+  display: flex;
+  gap: 8px;
+}
+
+#month {
+  color: var(--text);
+}
+
+.index-panel {
+  position: absolute;
+  left: 26px;
+  top: 92px;
+  width: 300px;
+  padding: 18px 20px;
+  background: rgba(14, 23, 48, 0.78);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  backdrop-filter: blur(6px);
+}
+
+.label {
+  font-size: 12px;
+  color: var(--muted);
+  letter-spacing: 0.06em;
+}
+
+.label .hint {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: #5f6f8f;
+  margin-left: 6px;
+}
+
+.big {
+  font-family: var(--mono);
+  font-size: 54px;
+  font-weight: 600;
+  line-height: 1.1;
+  margin: 8px 0 10px;
+  color: var(--gold);
+  text-shadow: 0 0 24px rgba(255, 209, 102, 0.25);
+  font-variant-numeric: tabular-nums;
+}
+
+.big .unit {
+  font-size: 20px;
+  color: var(--muted);
+  margin-left: 2px;
+}
+
+.windline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.windbar {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: #16213f;
+  overflow: hidden;
+}
+
+.windbar span {
+  display: block;
+  height: 100%;
+  width: 20%;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #2b4a7a, var(--cool));
+  transition: width 0.25s linear;
+}
+
+.windlabel {
+  font-size: 11px;
+  color: var(--muted);
+  font-family: var(--mono);
+}
+
+.status {
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.6;
+  border-top: 1px dashed var(--line);
+  padding-top: 12px;
+}
+
+.right-panel {
+  position: absolute;
+  right: 26px;
+  top: 92px;
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card {
+  background: rgba(14, 23, 48, 0.78);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 16px 18px;
+  backdrop-filter: blur(6px);
+}
+
+.card-title {
+  font-size: 13px;
+  color: var(--text);
+  letter-spacing: 0.06em;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.count {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.discovery-list {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 2.1;
+}
+
+.discovery-list li.done {
+  color: var(--text);
+}
+
+.discovery-list li.done::before {
+  content: "✓ ";
+  color: var(--ok);
+}
+
+.result-note {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.6;
+}
+
+.hidden {
+  display: none;
+}
+
+.timeline {
+  position: absolute;
+  left: 26px;
+  right: 26px;
+  bottom: 20px;
+  height: 168px;
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  grid-template-rows: auto 1fr;
+  gap: 8px 16px;
+  padding: 14px 18px;
+  background: rgba(14, 23, 48, 0.82);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  backdrop-filter: blur(6px);
+}
+
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: center;
+}
+
+.controls button {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s;
+}
+
+.controls button:hover {
+  border-color: var(--warm);
+}
+
+.controls button:active {
+  transform: translateY(1px);
+}
+
+#chart {
+  width: 100%;
+  height: 112px;
+  display: block;
+}
+
+.source {
+  grid-column: 2;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: #5f6f8f;
+  letter-spacing: 0.04em;
+}
+
+.debug {
+  position: absolute;
+  left: 26px;
+  bottom: 200px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--warn);
+  background: rgba(0, 0, 0, 0.45);
+  padding: 8px 12px;
+  border-radius: 8px;
+  line-height: 1.7;
+  white-space: pre;
+}
+
+/* 发现卡（李负责样式美化，这里是可运行骨架） */
+.card-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.card-layer > * {
+  pointer-events: auto;
+}
+
+.discovery-card {
+  position: absolute;
+  right: -340px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 300px;
+  padding: 18px 20px;
+  background: linear-gradient(180deg, #142347, #0e1730);
+  border: 1px solid var(--warm);
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  transition: right 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.discovery-card.show {
+  right: 26px;
+}
+
+.dc-head {
+  font-size: 13px;
+  color: var(--warm);
+  letter-spacing: 0.05em;
+  margin-bottom: 10px;
+}
+
+.dc-body {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--text);
+}
+
+.dc-takeaway {
+  margin: 0 0 14px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--gold);
+}
+
+.dc-close {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--bg);
+  background: var(--warm);
+  border: 0;
+  border-radius: 8px;
+  padding: 8px 14px;
+  cursor: pointer;
+}

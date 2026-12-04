@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>太平洋的跷跷板 · 厄尔尼诺互动实验</title>
+    <meta name="description" content="一个 5 分钟就能玩懂的厄尔尼诺科学原型：拨动信风，看 2026 年最强厄尔尼诺如何被正反馈推出来。" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="scene"></canvas>
+      <div class="vignette"></div>
+
+      <header class="topbar">
+        <div class="brand"><span class="dot"></span>太平洋的跷跷板 <em>EL NIÑO DEMONSTRATOR</em></div>
+        <div class="clock"><span id="month">2025-10</span><span class="sep">/</span><span id="mode">演示模式</span></div>
+      </header>
+
+      <section class="index-panel">
+        <div class="label">Niño 3.4 海温异常 <span class="hint">基准 1991–2020</span></div>
+        <div class="big" id="index">+0.0<span class="unit">°C</span></div>
+        <div class="windline"><div class="windbar"><span id="windbar"></span></div><span class="windlabel">西风异常</span></div>
+        <div class="status" id="status">信风正常 · 暖水在太平洋西部</div>
+      </section>
+
+      <aside class="right-panel">
+        <div class="card">
+          <div class="card-title">你的发现 <span id="discovery-count" class="count">0 / 4</span></div>
+          <ul class="discovery-list" id="discovery-list">
+            <li data-id="wind">1 · 信风是开关</li>
+            <li data-id="feedback">2 · 自己加速的正反馈</li>
+            <li data-id="delay">3 · 摆回来的延迟负反馈</li>
+            <li data-id="teleconnection">4 · 影响会传遍全球</li>
+          </ul>
+        </div>
+        <div class="card result hidden" id="result-card">
+          <div class="card-title" id="result-title">复刻结果</div>
+          <p id="result-note" class="result-note"></p>
+        </div>
+      </aside>
+
+      <footer class="timeline">
+        <div class="controls">
+          <button id="btn-play" type="button">⏸ 暂停</button>
+          <button id="btn-reset" type="button">↺ 重播</button>
+          <button id="btn-speed" type="button">1×</button>
+          <button id="btn-card" type="button">发现卡示例</button>
+        </div>
+        <canvas id="chart"></canvas>
+        <div class="source">模型：recharge oscillator（概念模型，非预报）· 真实记录：NOAA CPC ONI（T7 接入）</div>
+      </footer>
+
+      <div class="debug hidden" id="debug"></div>
+      <div class="card-layer" id="card-layer"></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

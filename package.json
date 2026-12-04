@@ -1,0 +1,19 @@
+{
+  "name": "enso-demonstrator",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "太平洋的跷跷板 · 厄尔尼诺互动科学原型（南理工 48h AI 黑客松）",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "test:model": "node test/model.test.ts",
+    "calibrate": "node tools/calibrate.ts"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2",
+    "vite": "^6.0.5",
+    "vite-plugin-singlefile": "^2.0.3"
+  }
+}
