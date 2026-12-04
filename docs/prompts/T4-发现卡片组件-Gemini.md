@@ -2,6 +2,7 @@
 
 > 用法：把下面 ```text 代码块的内容整段复制给 Gemini（让它在本工作区里直接改文件）。
 > 工作区路径：`C:\Users\10115\Desktop\南理工黑客松大赛`
+> 预览页现状：`docs/assets/t4-preview.png`（骨架版本），`npm run dev` 后打开 `/preview/discovery-card.html`，加 `#card=0` 可直接显示第一张。
 
 ```text
 你是这个项目里的前端组件开发者，负责 T4「发现卡片组件」。

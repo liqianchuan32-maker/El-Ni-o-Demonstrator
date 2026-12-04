@@ -42,6 +42,14 @@ const handles = DEMO.map((card) =>
     onCollected: () => {
       collected.add(card.id);
       refresh();
+
+// 方便截图/演示：/preview/discovery-card.html#card=0 自动显示第 1 张
+const m = /card=(\d+)/.exec(location.hash);
+if (m) {
+  const i = Number(m[1]);
+  hideAll();
+  handles[i]?.show();
+}
     },
   }),
 );
@@ -65,3 +73,11 @@ document.querySelectorAll<HTMLButtonElement>("button[data-i]").forEach((btn) => 
 document.getElementById("hide-all")?.addEventListener("click", hideAll);
 
 refresh();
+
+// 方便截图/演示：/preview/discovery-card.html#card=0 自动显示第 1 张
+const m = /card=(\d+)/.exec(location.hash);
+if (m) {
+  const i = Number(m[1]);
+  hideAll();
+  handles[i]?.show();
+}

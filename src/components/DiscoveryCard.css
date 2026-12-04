@@ -66,11 +66,6 @@
   color: var(--gold, #ffd166);
 }
 
-.discovery-card .dc-takeaway::before {
-  content: "一句话带走：";
-  opacity: 0.7;
-}
-
 /* 4 格进度：李可以在卡片头部/底部放 <div class="dc-dots"><i></i>×4</div> */
 .discovery-card .dc-dots {
   display: flex;
