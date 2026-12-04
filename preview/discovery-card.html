@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>T4 预览 · 发现卡片组件</title>
+    <style>
+      html, body { margin: 0; height: 100%; }
+      body { background: #0a1024; color: #e6eef8; font-family: system-ui, "Microsoft YaHei", sans-serif; }
+      #app { display: flex; flex-direction: column; height: 100%; }
+      #bar {
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+        padding: 12px 16px; border-bottom: 1px solid #1e2d4a;
+      }
+      #bar strong { font-size: 13px; color: #ff7a45; letter-spacing: 0.06em; }
+      #bar span { font-size: 12px; color: #8fa3c0; min-width: 88px; }
+      button {
+        min-height: 44px; padding: 0 14px; cursor: pointer;
+        border: 1px solid #2b3d63; border-radius: 10px;
+        background: #0e1730; color: #e6eef8;
+        font-family: inherit; font-size: 13px;
+      }
+      button:hover { border-color: #38bdf8; }
+      #stage {
+        position: relative; flex: 1; overflow: hidden;
+        background: radial-gradient(1200px 600px at 70% 50%, #11203d, #081020 70%);
+      }
+      #hint {
+        position: absolute; left: 24px; top: 24px; max-width: 380px;
+        font-size: 12px; line-height: 1.9; color: #8fa3c0;
+      }
+      #hint code { color: #ffd166; font-family: Consolas, monospace; }
+      .card-layer { position: absolute; inset: 0; pointer-events: none; }
+      .card-layer > * { pointer-events: auto; }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <div id="bar">
+        <strong>T4 预览</strong>
+        <span id="progress">已发现 0 / 4</span>
+        <button data-i="0">发现 1 · 风是开关</button>
+        <button data-i="1">发现 2 · 正反馈</button>
+        <button data-i="2">发现 3 · 延迟负反馈</button>
+        <button data-i="3">发现 4 · 遥相关</button>
+        <button id="hide-all">全部收起</button>
+      </div>
+      <div id="stage">
+        <div id="hint">
+          点上面的按钮预览 4 张发现卡。<br />
+          要求：右侧滑入、320px 宽、Enter / 「收下」可关、4/4 进度、零外部依赖。<br />
+          <code>npm run dev</code> 后访问 <code>/preview/discovery-card.html</code>
+        </div>
+        <div class="card-layer" id="stage-cards"></div>
+      </div>
+    </div>
+    <script type="module" src="./discovery-card-preview.ts"></script>
+  </body>
+</html>

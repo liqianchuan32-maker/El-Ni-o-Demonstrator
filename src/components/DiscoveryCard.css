@@ -1,0 +1,115 @@
+/* ============================================================
+   T4 发现卡片组件样式（M2 李负责，可整体重写）
+   视觉规范：docs/02 §14.3；色板 token 来自 src/style.css。
+   约束：320px 宽、右侧滑入约 220ms、按钮触屏 ≥44px、零外部字体/CDN。
+   ============================================================ */
+
+.discovery-card {
+  position: absolute;
+  right: -380px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 320px;
+  box-sizing: border-box;
+  padding: 20px 22px 18px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 122, 69, 0.55);
+  background:
+    linear-gradient(180deg, rgba(24, 40, 78, 0.97), rgba(12, 22, 46, 0.97));
+  box-shadow:
+    0 24px 70px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(6px);
+  transition:
+    right 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.24s ease;
+  opacity: 0;
+  color: var(--text, #e6eef8);
+  font-family: var(--sans, system-ui, "Microsoft YaHei", sans-serif);
+}
+
+.discovery-card.show {
+  right: 26px;
+  opacity: 1;
+}
+
+.discovery-card .dc-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  color: var(--warm, #ff7a45);
+}
+
+.discovery-card .dc-head::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--warm, #ff7a45);
+  box-shadow: 0 0 10px rgba(255, 122, 69, 0.9);
+}
+
+.discovery-card .dc-body {
+  margin: 0 0 10px;
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--text, #e6eef8);
+}
+
+.discovery-card .dc-takeaway {
+  margin: 0 0 14px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--gold, #ffd166);
+}
+
+.discovery-card .dc-takeaway::before {
+  content: "一句话带走：";
+  opacity: 0.7;
+}
+
+/* 4 格进度：李可以在卡片头部/底部放 <div class="dc-dots"><i></i>×4</div> */
+.discovery-card .dc-dots {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.discovery-card .dc-dots i {
+  width: 18px;
+  height: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.discovery-card .dc-dots i.on {
+  background: var(--warm, #ff7a45);
+  box-shadow: 0 0 8px rgba(255, 122, 69, 0.7);
+}
+
+.discovery-card .dc-close {
+  min-height: 44px;
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 122, 69, 0.55);
+  background: rgba(255, 122, 69, 0.12);
+  color: var(--warm, #ff7a45);
+  font-family: var(--mono, Consolas, monospace);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.discovery-card .dc-close:hover {
+  background: rgba(255, 122, 69, 0.22);
+  border-color: rgba(255, 122, 69, 0.9);
+}
+
+.discovery-card .dc-close:focus-visible {
+  outline: 2px solid var(--cool, #38bdf8);
+  outline-offset: 2px;
+}

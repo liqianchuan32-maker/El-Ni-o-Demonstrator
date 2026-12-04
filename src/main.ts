@@ -6,6 +6,7 @@ import { CONTENT } from "./data/content.ts";
 import { mountDiscoveryCard } from "./components/DiscoveryCard.ts";
 
 import "./style.css";
+import "./components/DiscoveryCard.css";
 
 function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id);

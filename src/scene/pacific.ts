@@ -59,6 +59,18 @@ function makeLayer(w: number, h: number, dpr: number): { canvas: HTMLCanvasEleme
 
 // ---------------------------------------------------------------- 静态底图
 
+// 确定性伪随机：让海面纹理/暖舌羽化每帧稳定、不闪。
+function mulberry32(seed: number): () => number {
+  let a = seed;
+  return () => {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 function paintOcean(ctx: CanvasRenderingContext2D, v: Viewport): void {
   const { width: w, height: h } = v;
 
@@ -78,6 +90,26 @@ function paintOcean(ctx: CanvasRenderingContext2D, v: Viewport): void {
   poolGlow.addColorStop(1, "rgba(255, 138, 61, 0)");
   ctx.fillStyle = poolGlow;
   ctx.fillRect(0, 0, w, h);
+
+  // 海面纹理：很淡的焦散弧线 + 细碎亮点（静态缓存，不参与每帧动画）
+  const rng = mulberry32(20261204);
+  ctx.save();
+  for (let i = 0; i < 160; i++) {
+    const x = rng() * w;
+    const y = rng() * h;
+    const r = 8 + rng() * 26;
+    const a0 = rng() * Math.PI * 2;
+    ctx.strokeStyle = `rgba(125, 190, 255, ${0.03 + rng() * 0.03})`;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(x, y, r, a0, a0 + 0.35 + rng() * 0.55);
+    ctx.stroke();
+  }
+  for (let i = 0; i < 90; i++) {
+    ctx.fillStyle = `rgba(160, 215, 255, ${0.02 + rng() * 0.03})`;
+    ctx.fillRect(rng() * w, rng() * h, 1, 1);
+  }
+  ctx.restore();
 
   // 经纬网
   ctx.lineWidth = 1;
@@ -173,6 +205,16 @@ function paintLand(ctx: CanvasRenderingContext2D, v: Viewport): void {
   ctx.strokeStyle = "rgba(100, 152, 224, 0.55)";
   ctx.lineWidth = 1;
   ctx.stroke();
+
+  // 陆地细节：极淡颗粒，避免大色块发死
+  const grain = mulberry32(77);
+  ctx.save();
+  ctx.clip();
+  for (let i = 0; i < 700; i++) {
+    ctx.fillStyle = `rgba(190, 220, 255, ${0.015 + grain() * 0.02})`;
+    ctx.fillRect(grain() * v.width, grain() * v.height, 1, 1);
+  }
+  ctx.restore();
 }
 
 function buildStatic(v: Viewport, dpr: number): void {
@@ -229,6 +271,28 @@ function drawTongue(ctx: CanvasRenderingContext2D, v: Viewport, s: SceneState): 
   ctx.fill();
   ctx.restore();
 
+  // 边缘羽化：沿椭圆边界撒一圈低透明度柔光，打散硬边
+  const prng = mulberry32(2026);
+  ctx.save();
+  ctx.translate(c.x, c.y);
+  ctx.scale(1, ry / rx);
+  const col = warm ? "255, 132, 72" : "88, 198, 255";
+  for (let i = 0; i < 26; i++) {
+    const th = (i / 26) * Math.PI * 2 + prng() * 0.22;
+    const rad = 0.84 + prng() * 0.2;
+    const px = Math.cos(th) * rx * rad;
+    const py = Math.sin(th) * rx * rad;
+    const r = rx * (0.09 + prng() * 0.1);
+    const g3 = ctx.createRadialGradient(px, py, 0, px, py, r);
+    g3.addColorStop(0, `rgba(${col}, ${alpha * (0.07 + prng() * 0.06)})`);
+    g3.addColorStop(1, `rgba(${col}, 0)`);
+    ctx.fillStyle = g3;
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
   // 暖舌前缘再加一块亮区
   if (warm) {
     const core = project([lonC + rxDeg * 0.34, 0], v);
@@ -281,7 +345,7 @@ function ensureFlow(v: Viewport): void {
   if (flowParticles.length > 0 && flowView && flowView.width === v.width && flowView.height === v.height) {
     return;
   }
-  flowParticles = seedFlow(260);
+  flowParticles = seedFlow(180);
   flowView = { width: v.width, height: v.height };
 }
 
@@ -324,10 +388,10 @@ function drawFlow(ctx: CanvasRenderingContext2D, v: Viewport, s: SceneState): vo
     const edge = Math.min(clamp((p.lon - 106) / 6, 0, 1), clamp((289 - p.lon) / 6, 0, 1), clamp((23 - Math.abs(p.lat)) / 4, 0, 1));
     const fade = Math.min(1, p.age / 0.6) * edge;
     const gust = 0.5 + 0.5 * Math.sin(now * 1.6 - p.lon * 0.14 + p.phase);
-    const a = (0.06 + (0.18 + 0.24 * gust) * strength + 0.04 * Math.sin(p.phase + now * 1.4)) * fade;
+    const a = (0.04 + (0.12 + 0.20 * gust) * strength + 0.03 * Math.sin(p.phase + now * 1.4)) * fade;
     if (a < 0.012) continue;
 
-    const tail = 0.9 + 0.85 * strength;
+    const tail = 0.8 + 0.7 * strength;
     const p0 = project([p.lon, p.lat], v);
     const p1 = project([p.lon - u * tail, p.lat - drift * 0.4], v);
     const g = ctx.createLinearGradient(p1.x, p1.y, p0.x, p0.y);
@@ -350,8 +414,8 @@ function drawFlow(ctx: CanvasRenderingContext2D, v: Viewport, s: SceneState): vo
 function drawWind(ctx: CanvasRenderingContext2D, v: Viewport, s: SceneState): void {
   const east = s.wind > 0.42;
   const strength = clamp(Math.abs(s.wind - 0.25) / 1.0, 0, 1);
-  const len = v.width * (0.010 + 0.022 * strength);
-  const alpha = 0.30 + 0.50 * strength;
+  const len = v.width * (0.012 + 0.026 * strength);
+  const alpha = 0.40 + 0.55 * strength;
   const color = east ? `rgba(255, 186, 120, ${alpha})` : `rgba(125, 211, 252, ${alpha})`;
 
   const now = s.time ?? performance.now() / 1000;
@@ -367,8 +431,8 @@ function drawWind(ctx: CanvasRenderingContext2D, v: Viewport, s: SceneState): vo
       // 阵风带：一条自西向东（反相时向西）流动的亮度波 + 轻微呼吸
       const gust = Math.sin(now * 1.6 - lon * 0.14 + rowPhase);
       const breath = Math.sin(now * 2.4 + lon * 0.08 + lat * 0.25);
-      ctx.globalAlpha = clamp(0.62 + 0.24 * gust + 0.12 * breath, 0.28, 1);
-      const lenK = 0.62 + 0.30 * Math.sin((lon + lat) * 0.12 + now * 0.9);
+      ctx.globalAlpha = clamp(0.55 + 0.30 * gust + 0.15 * breath, 0.35, 1);
+      const lenK = 0.70 + 0.30 * Math.sin((lon + lat) * 0.12 + now * 0.9);
       const half = len * lenK;
       const bob = Math.sin(now * 1.1 + lon * 0.09 + lat * 0.4) * 1.5;
       const y = p.y + bob;
@@ -377,7 +441,7 @@ function drawWind(ctx: CanvasRenderingContext2D, v: Viewport, s: SceneState): vo
       ctx.lineTo(p.x + dir * half * 0.5, y);
       ctx.stroke();
       const tipX = p.x + dir * half * 0.5;
-      const head = Math.max(3.5, half * 0.28);
+      const head = Math.max(4, half * 0.30);
       ctx.beginPath();
       ctx.moveTo(tipX, y);
       ctx.lineTo(tipX - dir * head, y - head * 0.55);
