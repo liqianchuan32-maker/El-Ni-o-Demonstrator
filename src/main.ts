@@ -24,9 +24,15 @@ import { drawChart } from "./ui/chart.ts";
 import { OBSERVED_2026, RECORD_HIGH } from "./data/oni.ts";
 import { CONTENT, INTENSITY_DISCLAIMER, intensityFor } from "./data/content.ts";
 import { mountDiscoveryCard, type DiscoveryCardHandle } from "./components/DiscoveryCard.ts";
+import { exportCertificatePNG } from "./components/Certificate.ts";
+import {
+  mountChinaImpactStage,
+  type ChinaImpactStageHandle,
+} from "./components/ChinaImpactStage.ts";
 
 import "./style.css";
 import "./components/DiscoveryCard.css";
+import "./components/ChinaImpactStage.css";
 
 function el<T extends HTMLElement>(id: string): T {
   const node = document.getElementById(id);
@@ -77,10 +83,19 @@ const challengeGrade = el<HTMLDivElement>("challenge-grade");
 const challengeFailTitle = el<HTMLDivElement>("challenge-fail-title");
 const challengeFailBody = el<HTMLParagraphElement>("challenge-fail-body");
 const challengeRetryBtn = el<HTMLButtonElement>("btn-challenge-retry");
+const storyBtn = el<HTMLButtonElement>("btn-story");
+const storyPanel = el<HTMLElement>("story-panel");
+const storyStageLabel = el<HTMLSpanElement>("story-stage-label");
+const storyProgressBar = el<HTMLElement>("story-progress-bar");
+const storyTitle = el<HTMLElement>("story-title");
+const storyDesc = el<HTMLElement>("story-desc");
+const storyBody = el<HTMLDivElement>("story-body");
+const storyActions = el<HTMLDivElement>("story-actions");
 
 const MONTH_RATE = 0.8; // 月/秒
 
-type Mode = "demo" | "sandbox" | "challenge";
+type Mode = "demo" | "sandbox" | "challenge" | "story";
+type StoryAct = 1 | 2 | 3 | 4 | 5;
 type DiscoveryId = (typeof CONTENT.discoveries)[number]["id"];
 
 interface T8Stats {
@@ -138,6 +153,9 @@ let judged = false;
 let showObserved = true;
 let mode: Mode = "demo";
 let challengeSession: ChallengeSession = createChallengeSession();
+let storyAct: StoryAct = 1;
+let storyChallenge: ChallengeSession = createChallengeSession();
+let chinaStage: ChinaImpactStageHandle | null = null;
 let sandboxState: ModelState = sandboxStart.state;
 let sandboxPoints: MonthPoint[] = sandboxStart.points;
 let sandboxSmoothed: MonthPoint[] = smooth3(sandboxPoints);
@@ -363,16 +381,251 @@ function renderChallenge(): void {
   }
 }
 
+function storyAction(label: string, onClick: () => void, primary = true): void {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = primary ? "story-primary" : "story-secondary";
+  button.textContent = label;
+  button.addEventListener("click", onClick);
+  storyActions.appendChild(button);
+}
+
+function storyChoice(value: ChallengeChoiceValue, label: string, hint: string): void {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "challenge-choice";
+  button.dataset.choice = value;
+  const title = document.createElement("b");
+  title.textContent = label;
+  const detail = document.createElement("small");
+  detail.textContent = hint;
+  button.append(title, detail);
+  button.addEventListener("click", () => {
+    storyChallenge = chooseChallenge(storyChallenge, value);
+    renderStory();
+  });
+  storyBody.appendChild(button);
+}
+
+async function downloadCertificate(): Promise<void> {
+  const name = window.prompt("证书上写谁的名字？", "探索者")?.trim() || "探索者";
+  try {
+    const blob = await exportCertificatePNG({
+      name,
+      discoveries: CONTENT.discoveries,
+      date: "2026-12-05",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "厄尔尼诺探索证书.png";
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+function openChinaStage(): void {
+  chinaStage?.destroy();
+  chinaStage = null;
+  try {
+    chinaStage = mountChinaImpactStage(cardLayer, {
+      impacts: CONTENT.impacts,
+      onClose: () => {
+        const stage = chinaStage;
+        chinaStage = null;
+        stage?.destroy();
+        startStoryAct(5);
+      },
+    });
+    chinaStage.show();
+  } catch (error) {
+    console.error(error);
+    chinaStage = null;
+  }
+}
+
+function startStoryAct(act: StoryAct): void {
+  if (act !== 4 && chinaStage) {
+    chinaStage.destroy();
+    chinaStage = null;
+  }
+  storyAct = act;
+  if (act === 1) {
+    storyChallenge = createChallengeSession();
+    revealDiscovery("wind");
+  } else if (act === 2) {
+    storyChallenge = createChallengeSession();
+  } else if (act === 3) {
+    revealDiscovery("feedback");
+  } else if (act === 4) {
+    revealDiscovery("delay");
+  } else if (act === 5) {
+    revealDiscovery("teleconnection");
+  }
+  if (mode === "story") {
+    modeEl.textContent = act === 5 ? "主线完成" : `主线 ${act} / 4`;
+  }
+  renderStory();
+  if (act === 4) openChinaStage();
+}
+
+function renderStory(): void {
+  storyBody.replaceChildren();
+  storyActions.replaceChildren();
+  const progress = storyAct >= 4 ? 100 : storyAct === 3 ? 75 : storyAct === 2 ? 50 : 25;
+  storyProgressBar.style.width = `${progress}%`;
+
+  if (storyAct === 1) {
+    storyStageLabel.textContent = "1 / 4";
+    storyTitle.textContent = "第一幕 · 信风是开关";
+    storyDesc.textContent = "风把暖水吹到西边；风一松，暖水东流，系统开始自己加速。";
+    const facts = [
+      ["01", "信风一弱，暖水就向东流；信风一强，暖水又被推回西边。"],
+      ["02", "东边一暖，东西温差变小，信风更弱：Bjerknes 正反馈。"],
+      ["03", "暖水不是无限的，库存放完后，系统会摆回来。"],
+    ];
+    for (const [number, text] of facts) {
+      const row = document.createElement("div");
+      row.className = "story-fact";
+      const index = document.createElement("b");
+      index.textContent = number;
+      const content = document.createElement("span");
+      content.textContent = text;
+      row.append(index, content);
+      storyBody.appendChild(row);
+    }
+    storyAction("进入复刻 2026", () => startStoryAct(2));
+    return;
+  }
+
+  if (storyAct === 2) {
+    if (storyChallenge.stage === "result" && storyChallenge.result) {
+      const result = storyChallenge.result;
+      storyStageLabel.textContent = `${result.grade} · ${result.fail ?? "完成"}`;
+      storyTitle.textContent = "第二幕 · 挑战结果";
+      storyDesc.textContent = result.note;
+      const grade = document.createElement("div");
+      grade.className = "story-grade";
+      grade.textContent = result.grade;
+      grade.style.color =
+        result.grade === "S" ? "#34d399" : result.grade === "A" ? "#fbbf24" : "#f87171";
+      storyBody.appendChild(grade);
+      const failCard = result.fail
+        ? CONTENT.failures.find((card) => card.id === result.fail)
+        : null;
+      const note = document.createElement("p");
+      note.className = "story-result-note";
+      note.textContent = failCard
+        ? `${failCard.title}：${failCard.body}`
+        : result.grade === "S"
+          ? "复刻成功，进入真实档案。"
+          : "很接近了，回到最近决策点再调一次。";
+      storyBody.appendChild(note);
+      if (result.grade === "S") {
+        storyAction("进入真实档案", () => startStoryAct(3));
+      } else {
+        storyAction("回到最近决策点", () => {
+          storyChallenge = retryChallenge(storyChallenge);
+          renderStory();
+        });
+      }
+      return;
+    }
+
+    const stage = storyChallenge.stage;
+    if (stage === "result") return;
+    const step = CHALLENGE_STEPS[stage];
+    storyStageLabel.textContent = `决策 ${stageNumber(stage)} / 5`;
+    storyTitle.textContent = "第二幕 · 复刻 2026";
+    storyDesc.textContent = step.desc;
+    for (const option of step.options) {
+      storyChoice(option.value, option.label, option.hint);
+    }
+    return;
+  }
+
+  if (storyAct === 3) {
+    storyStageLabel.textContent = "3 / 4";
+    storyTitle.textContent = "第三幕 · 真实档案";
+    storyDesc.textContent =
+      "NOAA CPC ONI：2026 SON 三个月平均 +2.73°C，已超过 2015–16 的 +2.59°C。";
+    for (const event of CONTENT.events) {
+      const row = document.createElement("div");
+      row.className = "story-event";
+      const date = document.createElement("b");
+      date.textContent = event.date;
+      const title = document.createElement("strong");
+      title.textContent = event.title;
+      const body = document.createElement("p");
+      body.textContent = event.body;
+      row.append(date, title, body);
+      if (event.source) {
+        const source = document.createElement("small");
+        source.textContent = event.source;
+        row.appendChild(source);
+      }
+      storyBody.appendChild(row);
+    }
+    storyAction("进入中国影响", () => startStoryAct(4));
+    return;
+  }
+
+  if (storyAct === 4) {
+    storyStageLabel.textContent = "4 / 4";
+    storyTitle.textContent = "第四幕 · 中国影响";
+    storyDesc.textContent = "ENSO 不是全球均匀变暖，而是天气重新分配。典型影响，非预报。";
+    const note = document.createElement("p");
+    note.className = "story-result-note";
+    note.textContent = "中国影响舞台会展开地图与 4 张卡：点区域或卡片，地图与影响联动。";
+    storyBody.appendChild(note);
+    storyAction("打开中国影响舞台", openChinaStage);
+    return;
+  }
+
+  storyStageLabel.textContent = "完成";
+  storyTitle.textContent = "主线完成";
+  storyDesc.textContent = "你走完了从太平洋信风到中国影响的整条因果链。";
+  for (const [index, card] of CONTENT.discoveries.entries()) {
+    const row = document.createElement("div");
+    row.className = "story-fact";
+    const number = document.createElement("b");
+    number.textContent = `0${index + 1}`;
+    const content = document.createElement("span");
+    content.textContent = `${card.title} · ${card.takeaway}`;
+    row.append(number, content);
+    storyBody.appendChild(row);
+  }
+  storyAction("生成证书", () => void downloadCertificate());
+  storyAction("回到演示", () => setMode("demo"), false);
+}
+
 function setMode(next: Mode): void {
   const previous = mode;
   mode = next;
   const isSandbox = mode === "sandbox";
   const isChallenge = mode === "challenge";
+  const isStory = mode === "story";
+  if (!isStory && chinaStage) {
+    chinaStage.destroy();
+    chinaStage = null;
+  }
   sandboxPanel.classList.toggle("hidden", !isSandbox);
   challengePanel.classList.toggle("hidden", !isChallenge);
-  modeEl.textContent = isChallenge ? "挑战模式" : isSandbox ? "沙盒模式" : "演示模式";
+  storyPanel.classList.toggle("hidden", !isStory);
+  modeEl.textContent = isStory
+    ? storyAct === 5
+      ? "主线完成"
+      : `主线 ${storyAct} / 4`
+    : isChallenge
+      ? "挑战模式"
+      : isSandbox
+        ? "沙盒模式"
+        : "演示模式";
   modeBtn.textContent = isSandbox ? "演示" : "沙盒";
   challengeBtn.textContent = isChallenge ? "退出挑战" : "挑战";
+  storyBtn.textContent = isStory ? "退出主线" : "主线";
   if (isSandbox) {
     playing = false;
     playBtn.textContent = "▶ 播放";
@@ -385,6 +638,15 @@ function setMode(next: Mode): void {
     playBtn.textContent = "▶ 播放";
     resultCard.classList.add("hidden");
     renderChallenge();
+  } else if (isStory) {
+    playing = false;
+    playBtn.textContent = "▶ 播放";
+    resultCard.classList.add("hidden");
+    if (previous !== "story") {
+      storyAct = 1;
+      storyChallenge = createChallengeSession();
+    }
+    startStoryAct(storyAct);
   } else {
     sandboxHint.textContent = "拖动信风，再推进一个月";
   }
@@ -445,6 +707,7 @@ speedBtn.addEventListener("click", () => {
 cardBtn.addEventListener("click", collectCard);
 modeBtn.addEventListener("click", () => setMode(mode === "sandbox" ? "demo" : "sandbox"));
 challengeBtn.addEventListener("click", () => setMode(mode === "challenge" ? "demo" : "challenge"));
+storyBtn.addEventListener("click", () => setMode(mode === "story" ? "demo" : "story"));
 challengeRetryBtn.addEventListener("click", () => {
   const stage = challengeRetryBtn.dataset.stage as ChallengeStage | undefined;
   challengeSession = retryChallenge(challengeSession, stage);
@@ -483,10 +746,11 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// 截图/演示用：支持 #m=12 跳到某个月、#paused 暂停、#sandbox、#challenge、#low/#high
+// 截图/演示用：支持 #m=12、#paused、#story、#sandbox、#challenge、#low/#high
 function applyHash(): void {
   const params = new URLSearchParams(location.hash.replace(/^#/, ""));
-  if (params.has("challenge")) setMode("challenge");
+  if (params.has("story") || params.has("main")) setMode("story");
+  else if (params.has("challenge")) setMode("challenge");
   else if (params.has("sandbox")) setMode("sandbox");
   else if (params.has("demo")) setMode("demo");
   if (params.has("low")) setQuality("low", "forced");
@@ -557,7 +821,27 @@ function frame(ts: number): void {
   let state: { t: number; h: number; wind: number; time: number; quality: SceneQuality };
   let cursorValue: number;
   let label: string;
-  if (mode === "challenge") {
+  if (mode === "story") {
+    const storyPoints = storyAct === 2 ? storyChallenge.months : points;
+    const storyCursor =
+      storyAct === 2
+        ? storyPoints && storyPoints.length > 0
+          ? storyPoints.length - 1
+          : 0
+        : storyAct === 1
+          ? Math.min(8, points.length - 1)
+          : points.length - 1;
+    const point = storyPoints && storyPoints.length > 0 ? storyPoints[storyCursor] : null;
+    state = {
+      t: point?.t ?? SCENARIO_INIT.t,
+      h: point?.h ?? SCENARIO_INIT.h,
+      wind: point?.wind ?? 0,
+      time: ts / 1000,
+      quality,
+    };
+    cursorValue = storyCursor;
+    label = point?.label ?? monthLabel(0);
+  } else if (mode === "challenge") {
     const months = challengeSession.months;
     const last = months && months.length > 0 ? months[months.length - 1] : null;
     state = {
@@ -603,7 +887,15 @@ function frame(ts: number): void {
     }
     if (chartCtx) {
       const chartPoints =
-        mode === "sandbox" ? sandboxPoints : mode === "challenge" ? challengeSession.months ?? [] : points;
+        mode === "sandbox"
+          ? sandboxPoints
+          : mode === "challenge"
+            ? challengeSession.months ?? []
+            : mode === "story"
+              ? storyAct === 2
+                ? storyChallenge.months ?? []
+                : points
+              : points;
       const chartSmoothed =
         mode === "sandbox"
           ? sandboxSmoothed
@@ -611,7 +903,11 @@ function frame(ts: number): void {
             ? chartPoints.length > 0
               ? smooth3(chartPoints)
               : []
-            : smoothed;
+            : mode === "story"
+              ? chartPoints.length > 0
+                ? smooth3(chartPoints)
+                : []
+              : smoothed;
       drawChart(chartCtx, chartView, chartPoints, cursorValue, {
         observed: OBSERVED_2026,
         smoothed: chartSmoothed,
@@ -630,7 +926,9 @@ function frame(ts: number): void {
       ? `sandbox = ${sandboxPoints.length} 月  wwb = ${sandboxWwbCount}/3`
       : mode === "challenge"
         ? `challenge = ${challengeSession.stage}  ${challengeSession.result?.grade ?? ""}`
-        : `cursor = ${cursor}  partial = ${partial.toFixed(2)}`,
+        : mode === "story"
+          ? `story = ${storyAct}/4  ${storyAct === 2 ? storyChallenge.stage : ""}`
+          : `cursor = ${cursor}  partial = ${partial.toFixed(2)}`,
     `t = ${state.t.toFixed(2)}  h = ${state.h.toFixed(2)}  wind = ${state.wind.toFixed(2)}`,
     `mode = ${mode}  playing = ${playing}  speed = ${speed}×`,
     `fps = ${fps.toFixed(0)}  scene = ${sceneMs.toFixed(2)} ms  draws = ${draws}`,

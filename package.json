@@ -14,7 +14,8 @@
     "calibrate": "node tools/calibrate.ts",
     "verify:render": "node tools/verify-render.mjs",
     "verify:t8": "node tools/verify-t8.mjs",
-    "verify:t9": "node tools/verify-t9.mjs"
+    "verify:t9": "node tools/verify-t9.mjs",
+    "verify:t10": "node tools/verify-t10.mjs"
   },
   "devDependencies": {
     "typescript": "^5.7.2",

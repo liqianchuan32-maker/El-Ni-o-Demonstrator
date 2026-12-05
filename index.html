@@ -13,6 +13,7 @@
 
       <header class="topbar">
         <div class="brand"><span class="dot"></span>太平洋的跷跷板 <em>EL NIÑO DEMONSTRATOR</em></div>
+        <button id="btn-story" class="story-launch" type="button">主线</button>
         <div class="clock"><span id="month">2025-10</span><span class="sep">/</span><span id="mode">演示模式</span></div>
       </header>
 
@@ -62,6 +63,18 @@
           <p class="challenge-fail-body" id="challenge-fail-body"></p>
           <button id="btn-challenge-retry" type="button">回到最近决策点</button>
         </div>
+      </section>
+
+      <section class="story-panel hidden" id="story-panel" aria-label="四幕主线">
+        <div class="story-head">
+          <span>主线 · 四幕</span>
+          <span class="story-stage" id="story-stage-label">1 / 4</span>
+        </div>
+        <div class="story-progress" aria-hidden="true"><i id="story-progress-bar"></i></div>
+        <h2 class="story-title" id="story-title"></h2>
+        <p class="story-desc" id="story-desc"></p>
+        <div class="story-body" id="story-body"></div>
+        <div class="story-actions" id="story-actions"></div>
       </section>
 
       <aside class="right-panel">
