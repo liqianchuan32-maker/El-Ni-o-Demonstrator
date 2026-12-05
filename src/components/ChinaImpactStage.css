@@ -1,0 +1,336 @@
+/* T6c 中国影响舞台：地图 + 影响卡并排 */
+.cis {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  grid-template-columns: minmax(0, 1fr) 420px;
+  gap: 18px;
+  padding: 18px 20px;
+  background: radial-gradient(120% 100% at 30% 0%, #0d1730 0%, #070c1a 60%, #05080f 100%);
+  color: var(--text, #e6eef8);
+  font-family: var(--sans, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif);
+}
+
+.cis.show {
+  display: grid;
+}
+
+.cis-main {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid rgba(84, 120, 190, 0.28);
+  border-radius: 16px;
+  overflow: hidden;
+  background: #0a1224;
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.45);
+}
+
+.cis-map-wrap {
+  position: absolute;
+  inset: 0;
+}
+
+.cis-map-wrap canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+
+.cis-head {
+  position: absolute;
+  top: 18px;
+  left: 20px;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.cis-kicker {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: #ffb27a;
+}
+
+.cis-title {
+  margin: 6px 0 5px;
+  font-size: clamp(20px, 2.2vw, 28px);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.cis-sub {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted, #8b9bb8);
+}
+
+.cis-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 209, 102, 0.45);
+  background: rgba(20, 26, 46, 0.78);
+  color: #ffe3b0;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+}
+
+.cis-close span {
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 209, 102, 0.4);
+  font-size: 10px;
+  color: #ffd166;
+}
+
+.cis-close:hover {
+  background: rgba(255, 209, 102, 0.14);
+}
+
+.cis-regionbar {
+  position: absolute;
+  top: 16px;
+  right: 120px;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.cis-region-btn {
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(120, 150, 210, 0.38);
+  background: rgba(14, 23, 48, 0.72);
+  color: #cfe0f6;
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.cis-region-btn:hover {
+  border-color: rgba(255, 209, 102, 0.6);
+}
+
+.cis-region-btn[aria-pressed="true"] {
+  border-color: #ffd166;
+  background: rgba(255, 209, 102, 0.16);
+  color: #ffe3b0;
+}
+
+.cis-hint {
+  position: absolute;
+  left: 20px;
+  bottom: 16px;
+  z-index: 3;
+  max-width: min(60%, 460px);
+  padding: 7px 8px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: #a9bcd8;
+  border-left: 2px solid rgba(255, 209, 102, 0.45);
+  background: rgba(8, 13, 26, 0.5);
+  pointer-events: none;
+}
+
+.cis-map-tip {
+  position: absolute;
+  z-index: 5;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 209, 102, 0.5);
+  background: rgba(10, 16, 32, 0.9);
+  color: #ffe3b0;
+  font-size: 11px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s ease;
+}
+
+.cis-map-tip.show {
+  opacity: 1;
+}
+
+.cis-side {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 14px 14px;
+  border: 1px solid rgba(84, 120, 190, 0.28);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #0e1730 0%, #0b1326 100%);
+  overflow: hidden;
+}
+
+.cis-side-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 2px;
+}
+
+.cis-side-title {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: var(--muted, #8b9bb8);
+}
+
+.cis-side-count {
+  font-size: 11px;
+  color: #ffd166;
+}
+
+.cis-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow: auto;
+  padding-right: 2px;
+}
+
+.cis-card {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px 12px 11px;
+  border-radius: 11px;
+  border: 1px solid rgba(96, 128, 190, 0.24);
+  background: rgba(16, 25, 50, 0.66);
+  color: #dbe7f7;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+
+.cis-card:hover {
+  border-color: rgba(255, 209, 102, 0.42);
+  transform: translateX(-2px);
+}
+
+.cis-card.active {
+  border-color: #ffd166;
+  background: linear-gradient(180deg, rgba(255, 209, 102, 0.14), rgba(255, 209, 102, 0.05));
+  box-shadow: 0 0 0 1px rgba(255, 209, 102, 0.18), 0 10px 26px -12px rgba(255, 160, 60, 0.55);
+}
+
+.cis-card-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10.5px;
+  color: var(--muted, #8b9bb8);
+}
+
+.cis-card-index {
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 5px;
+  background: rgba(255, 209, 102, 0.16);
+  color: #ffd166;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.cis-card-window {
+  font-variant-numeric: tabular-nums;
+}
+
+.cis-card-region {
+  margin-left: auto;
+  color: #9fb6d6;
+  font-size: 10.5px;
+}
+
+.cis-card-phenomenon {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #f2f7ff;
+}
+
+.cis-card.active .cis-card-phenomenon {
+  color: #ffe3b0;
+}
+
+.cis-card-mech {
+  font-size: 11px;
+  line-height: 1.55;
+  color: #a9bcd8;
+}
+
+.cis-card-mech b {
+  margin-right: 6px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgba(56, 189, 248, 0.14);
+  color: #7dd3fc;
+  font-weight: 500;
+  font-size: 10px;
+}
+
+.cis-card-source {
+  font-size: 10px;
+  color: #6f86a8;
+}
+
+.cis-foot {
+  margin-top: auto;
+  padding-top: 9px;
+  border-top: 1px dashed rgba(96, 128, 190, 0.28);
+  font-size: 10px;
+  line-height: 1.5;
+  color: #7f95b5;
+}
+
+@media (max-width: 1080px) {
+  .cis {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1.25fr) minmax(0, 0.9fr);
+  }
+
+  .cis-side {
+    padding: 10px 12px;
+  }
+
+  .cis-cards {
+    flex-direction: row;
+    overflow-x: auto;
+    padding-bottom: 2px;
+  }
+
+  .cis-card {
+    min-width: 240px;
+  }
+
+  .cis-regionbar {
+    right: 110px;
+    max-width: 52%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cis-card,
+  .cis-close,
+  .cis-region-btn {
+    transition: none;
+  }
+}

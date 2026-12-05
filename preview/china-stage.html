@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>T6c 预览 · 中国影响舞台（地图 + 卡片合体）</title>
+    <script type="module" src="./china-stage-preview.ts"></script>
+  </head>
+  <body>
+    <div class="preview-bar">
+      <strong>T6c 预览 · 中国影响舞台</strong>
+      <button id="btn-show" type="button">显示舞台</button>
+      <button id="btn-hide" type="button">隐藏</button>
+      <button id="btn-replay" type="button">重播推近</button>
+      <span class="preview-log" id="log">onClose: 0 · onRegionFocus: —</span>
+    </div>
+    <p class="preview-note">
+      点地图上的区域 / 右侧卡片 / 顶部区域按钮 → 地图高亮该区域、右侧卡片展开。
+      键盘：1–4 聚焦区域，Esc 关闭。URL 参数：<code>?region=中国南方&clean=1</code>。
+    </p>
+    <div id="stage-root"></div>
+    <script type="module">
+      // 静态占位：真正的 mount 在 china-stage-preview.ts 中执行（type=module 已加载）。
+    </script>
+  </body>
+</html>
