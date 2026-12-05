@@ -153,12 +153,15 @@ try {
   check("结果页有重试按钮", await evaluate(`!document.getElementById("challenge-result").classList.contains("hidden")`));
 
   check("S 路线显示查看中国影响入口", (await evaluate(`!document.getElementById("btn-challenge-china").classList.contains("hidden")`)) === true);
-  await evaluate(`document.getElementById("btn-challenge-china").click()`);
+  check("挑战成功弹出恭喜窗", (await evaluate(`!document.getElementById("congrats-layer").classList.contains("hidden")`)) === true);
+  check("恭喜窗标题含「史上最强」", (await evaluate(`document.getElementById("congrats-title").textContent`)).indexOf("史上最强") >= 0);
+  await evaluate(`document.getElementById("btn-congrats-china").click()`);
   await delay(1300);
   check("挑战模式可打开中国影响舞台", (await evaluate(`!!document.querySelector(".cis")`)) === true);
   await evaluate(`document.querySelector(".cis-close")?.click()`);
   await delay(700);
   check("关闭舞台回到挑战结果页", (await evaluate(`!document.querySelector(".cis") && document.getElementById("challenge-grade").textContent === "S"`)) === true);
+  check("关闭舞台后恭喜窗已收起", (await evaluate(`document.getElementById("congrats-layer").classList.contains("hidden")`)) === true);
 
   await evaluate(`document.getElementById("btn-challenge-retry").click()`);
   await delay(400);
@@ -174,6 +177,7 @@ try {
   check("F4 路线档位 A", f4Grade === "A", `grade=${f4Grade}`);
   check("F4 失败卡出现", f4Title === "用力过猛", `title=${f4Title}`);
   check("F4 无中国影响入口", (await evaluate(`document.getElementById("btn-challenge-china").classList.contains("hidden")`)) === true);
+  check("F4 不弹恭喜窗", (await evaluate(`document.getElementById("congrats-layer").classList.contains("hidden")`)) === true);
 
   const sceneLit = await evaluate(canvasLitExpr("scene"));
   const chartLit = await evaluate(canvasLitExpr("chart"));

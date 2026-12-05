@@ -13,7 +13,6 @@
 
       <header class="topbar">
         <div class="brand"><span class="dot"></span>太平洋的跷跷板 <em>EL NIÑO DEMONSTRATOR</em></div>
-        <button id="btn-story" class="story-launch" type="button">主线</button>
         <div class="clock"><span id="month">2025-10</span><span class="sep">/</span><span id="mode">演示模式</span></div>
       </header>
 
@@ -110,6 +109,16 @@
 
       <div class="debug hidden" id="debug"></div>
       <div class="card-layer" id="card-layer"></div>
+
+      <div class="congrats-layer hidden" id="congrats-layer">
+        <div class="congrats" role="dialog" aria-modal="true" aria-labelledby="congrats-title" aria-describedby="congrats-desc">
+          <button class="congrats-close" id="btn-congrats-close" type="button" aria-label="关闭">×</button>
+          <p class="congrats-kicker" id="congrats-kicker">2026 · 复刻完成</p>
+          <h2 class="congrats-title" id="congrats-title"></h2>
+          <p class="congrats-desc" id="congrats-desc"></p>
+          <button class="congrats-cta" id="btn-congrats-china" type="button">看看中国影响</button>
+        </div>
+      </div>
     </div>
     <script type="module" src="/src/main.ts"></script>
   </body>

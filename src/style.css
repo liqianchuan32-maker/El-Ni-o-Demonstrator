@@ -882,3 +882,107 @@ body {
   padding: 8px 14px;
   cursor: pointer;
 }
+
+/* ---------- 成功弹窗：挑战成功 / 演示看完 ---------- */
+.congrats-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(4, 8, 18, 0.72);
+  backdrop-filter: blur(6px);
+}
+
+.congrats-layer.hidden {
+  display: none;
+}
+
+.congrats {
+  position: relative;
+  width: min(560px, 100%);
+  padding: 30px 30px 26px;
+  background: rgba(14, 23, 48, 0.97);
+  border: 1px solid rgba(255, 209, 102, 0.35);
+  border-radius: 18px;
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.6);
+  color: var(--text);
+}
+
+.congrats::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, rgba(255, 209, 102, 0.8), transparent);
+  border-radius: 18px 18px 0 0;
+}
+
+.congrats-kicker {
+  margin: 0 0 10px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.28em;
+  color: var(--gold);
+}
+
+.congrats-title {
+  margin: 0 0 12px;
+  font-size: 24px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.congrats-desc {
+  margin: 0 0 22px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.congrats-cta {
+  width: 100%;
+  min-height: 46px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--bg);
+  background: var(--gold);
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.congrats-cta:hover {
+  filter: brightness(1.06);
+}
+
+.congrats-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.congrats-close:hover {
+  color: var(--text);
+}
+
+@media (max-width: 560px) {
+  .congrats {
+    padding: 24px 20px 20px;
+  }
+
+  .congrats-title {
+    font-size: 20px;
+  }
+}

@@ -84,7 +84,6 @@ const challengeFailTitle = el<HTMLDivElement>("challenge-fail-title");
 const challengeFailBody = el<HTMLParagraphElement>("challenge-fail-body");
 const challengeRetryBtn = el<HTMLButtonElement>("btn-challenge-retry");
 const challengeChinaBtn = el<HTMLButtonElement>("btn-challenge-china");
-const storyBtn = el<HTMLButtonElement>("btn-story");
 const storyPanel = el<HTMLElement>("story-panel");
 const storyStageLabel = el<HTMLSpanElement>("story-stage-label");
 const storyProgressBar = el<HTMLElement>("story-progress-bar");
@@ -92,6 +91,12 @@ const storyTitle = el<HTMLElement>("story-title");
 const storyDesc = el<HTMLElement>("story-desc");
 const storyBody = el<HTMLDivElement>("story-body");
 const storyActions = el<HTMLDivElement>("story-actions");
+const congratsLayer = el<HTMLDivElement>("congrats-layer");
+const congratsKicker = el<HTMLParagraphElement>("congrats-kicker");
+const congratsTitle = el<HTMLHeadingElement>("congrats-title");
+const congratsDesc = el<HTMLParagraphElement>("congrats-desc");
+const congratsChinaBtn = el<HTMLButtonElement>("btn-congrats-china");
+const congratsCloseBtn = el<HTMLButtonElement>("btn-congrats-close");
 
 const MONTH_RATE = 0.8; // 月/秒
 
@@ -151,6 +156,8 @@ let speed = 1;
 let lastTs = 0;
 let discovered = 0;
 let judged = false;
+let demoCongratsShown = false;
+let challengeCongratsShown = false;
 let showObserved = true;
 let mode: Mode = "demo";
 let challengeSession: ChallengeSession = createChallengeSession();
@@ -333,7 +340,10 @@ function renderChallenge(): void {
   const isResult = challengeSession.stage === "result";
   challengeResult.classList.toggle("hidden", !isResult);
   challengeChoices.classList.toggle("hidden", isResult);
-  if (!isResult) challengeChinaBtn.classList.add("hidden");
+  if (!isResult) {
+    challengeChinaBtn.classList.add("hidden");
+    challengeCongratsShown = false;
+  }
 
   if (isResult && challengeSession.result) {
     const result = challengeSession.result;
@@ -355,6 +365,10 @@ function renderChallenge(): void {
     challengeRetryBtn.textContent = result.grade === "A" ? "再调一次" : "回到最近决策点";
     const passed = result.grade === "S" || (result.grade === "A" && result.fail === null);
     challengeChinaBtn.classList.toggle("hidden", !passed);
+    if (passed && mode === "challenge" && !challengeCongratsShown) {
+      challengeCongratsShown = true;
+      showCongrats("challenge", result.grade === "S" ? "S" : "A");
+    }
     return;
   }
 
@@ -417,6 +431,33 @@ function todayISODate(): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+function hideCongrats(): void {
+  congratsLayer.classList.add("hidden");
+}
+
+function showCongrats(kind: "challenge" | "demo", grade?: "S" | "A"): void {
+  if (mode === "story") return;
+  if (kind === "challenge") {
+    congratsKicker.textContent = "2026 · 复刻完成";
+    if (grade === "A") {
+      congratsTitle.textContent = "恭喜你，你已经复刻出了史上最强的厄尔尼诺。";
+      congratsDesc.textContent =
+        "曲线和 2026 的实测已基本对上，只差一点强度或时机。接下来看看它给中国带来了什么。";
+    } else {
+      congratsTitle.textContent = "恭喜你，你已经造就了史上最强的厄尔尼诺。";
+      congratsDesc.textContent =
+        "Niño 3.4 达到 +3.5°C、12 月见顶，1950 年有记录以来最强。接下来看看它给中国带来了什么。";
+    }
+  } else {
+    congratsKicker.textContent = "2026 · 演示完成";
+    congratsTitle.textContent = "这就是史上最强的厄尔尼诺。";
+    congratsDesc.textContent =
+      "2026 年秋季 Niño3.4 三个月平均 +2.73°C，超过 2015–16 的 +2.59°C；峰值预计 12 月见顶。看看它给中国带来了什么。";
+  }
+  congratsLayer.classList.remove("hidden");
+  window.setTimeout(() => congratsChinaBtn.focus(), 30);
+}
+
 async function downloadCertificate(): Promise<void> {
   const name = window.prompt("证书上写谁的名字？", "探索者")?.trim() || "探索者";
   try {
@@ -437,6 +478,7 @@ async function downloadCertificate(): Promise<void> {
 }
 
 function openChinaStage(onClose: () => void): void {
+  hideCongrats();
   chinaStage?.destroy();
   chinaStage = null;
   try {
@@ -621,7 +663,11 @@ function setMode(next: Mode): void {
   mode = next;
   const isSandbox = mode === "sandbox";
   const isChallenge = mode === "challenge";
+  const isDemo = mode === "demo";
   const isStory = mode === "story";
+  hideCongrats();
+  if (isDemo) demoCongratsShown = false;
+  if (isChallenge) challengeCongratsShown = false;
   if (!isStory && chinaStage) {
     chinaStage.destroy();
     chinaStage = null;
@@ -640,7 +686,6 @@ function setMode(next: Mode): void {
         : "演示模式";
   modeBtn.textContent = isSandbox ? "演示" : "沙盒";
   challengeBtn.textContent = isChallenge ? "退出挑战" : "挑战";
-  storyBtn.textContent = isStory ? "退出主线" : "主线";
   if (isSandbox) {
     playing = false;
     playBtn.textContent = "▶ 播放";
@@ -667,8 +712,8 @@ function setMode(next: Mode): void {
   }
 }
 
-function showResult(): void {
-  if (judged) return;
+function showResult(): ReturnType<typeof judgeRun> | null {
+  if (judged) return null;
   judged = true;
   const r = judgeRun({ months: points, wwbCount: 2 });
   resultCard.classList.remove("hidden");
@@ -687,6 +732,7 @@ function showResult(): void {
       : "";
     resultExtra.classList.remove("result-fail");
   }
+  return r;
 }
 
 function reset(): void {
@@ -694,6 +740,8 @@ function reset(): void {
   partial = 0;
   playing = true;
   judged = false;
+  demoCongratsShown = false;
+  hideCongrats();
   resultCard.classList.add("hidden");
   playBtn.textContent = "⏸ 暂停";
 }
@@ -722,7 +770,6 @@ speedBtn.addEventListener("click", () => {
 cardBtn.addEventListener("click", collectCard);
 modeBtn.addEventListener("click", () => setMode(mode === "sandbox" ? "demo" : "sandbox"));
 challengeBtn.addEventListener("click", () => setMode(mode === "challenge" ? "demo" : "challenge"));
-storyBtn.addEventListener("click", () => setMode(mode === "story" ? "demo" : "story"));
 challengeChinaBtn.addEventListener("click", () => {
   openChinaStage(() => renderChallenge());
 });
@@ -741,7 +788,20 @@ stepBtn.addEventListener("click", () => stepSandbox(Number(windSlider.value), "s
 wwbBtn.addEventListener("click", () => stepSandbox(1.2, "wwb"));
 sandboxResetBtn.addEventListener("click", resetSandbox);
 
+congratsChinaBtn.addEventListener("click", () => {
+  hideCongrats();
+  openChinaStage(() => undefined);
+});
+congratsCloseBtn.addEventListener("click", hideCongrats);
+congratsLayer.addEventListener("click", (e) => {
+  if (e.target === congratsLayer) hideCongrats();
+});
+
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !congratsLayer.classList.contains("hidden")) {
+    hideCongrats();
+    return;
+  }
   if (e.key === " ") {
     e.preventDefault();
     togglePlay();
@@ -831,7 +891,14 @@ function frame(ts: number): void {
         partial = 0;
         playing = false;
         playBtn.textContent = "▶ 播放";
-        showResult();
+        const finalResult = showResult();
+        if (!demoCongratsShown && finalResult) {
+          const passed = finalResult.grade === "S" || (finalResult.grade === "A" && finalResult.fail === null);
+          if (passed) {
+            demoCongratsShown = true;
+            showCongrats("demo");
+          }
+        }
         break;
       }
     }
