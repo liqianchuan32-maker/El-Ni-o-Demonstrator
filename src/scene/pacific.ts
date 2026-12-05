@@ -15,7 +15,11 @@ export interface SceneState {
   wind: number;
   /** 帧时间（秒），用于海流/箭头的细微动画；不传则用 performance.now()。 */
   time?: number;
+  /** 画质档位：弱机用 low，减少粒子/羽化/风矢数量。 */
+  quality?: SceneQuality;
 }
+
+export type SceneQuality = "high" | "low";
 
 const LON_MIN = 100;
 const LON_MAX = 290;
@@ -271,27 +275,30 @@ function drawTongue(ctx: CanvasRenderingContext2D, v: Viewport, s: SceneState): 
   ctx.fill();
   ctx.restore();
 
-  // 边缘羽化：沿椭圆边界撒一圈低透明度柔光，打散硬边
-  const prng = mulberry32(2026);
-  ctx.save();
-  ctx.translate(c.x, c.y);
-  ctx.scale(1, ry / rx);
-  const col = warm ? "255, 132, 72" : "88, 198, 255";
-  for (let i = 0; i < 26; i++) {
-    const th = (i / 26) * Math.PI * 2 + prng() * 0.22;
-    const rad = 0.84 + prng() * 0.2;
-    const px = Math.cos(th) * rx * rad;
-    const py = Math.sin(th) * rx * rad;
-    const r = rx * (0.09 + prng() * 0.1);
-    const g3 = ctx.createRadialGradient(px, py, 0, px, py, r);
-    g3.addColorStop(0, `rgba(${col}, ${alpha * (0.07 + prng() * 0.06)})`);
-    g3.addColorStop(1, `rgba(${col}, 0)`);
-    ctx.fillStyle = g3;
-    ctx.beginPath();
-    ctx.arc(px, py, r, 0, Math.PI * 2);
-    ctx.fill();
+  // 边缘羽化：沿椭圆边界撒一圈低透明度柔光，打散硬边。
+  // 弱机档跳过这一步，省掉每帧 26 个径向渐变。
+  if (s.quality !== "low") {
+    const prng = mulberry32(2026);
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.scale(1, ry / rx);
+    const col = warm ? "255, 132, 72" : "88, 198, 255";
+    for (let i = 0; i < 26; i++) {
+      const th = (i / 26) * Math.PI * 2 + prng() * 0.22;
+      const rad = 0.84 + prng() * 0.2;
+      const px = Math.cos(th) * rx * rad;
+      const py = Math.sin(th) * rx * rad;
+      const r = rx * (0.09 + prng() * 0.1);
+      const g3 = ctx.createRadialGradient(px, py, 0, px, py, r);
+      g3.addColorStop(0, `rgba(${col}, ${alpha * (0.07 + prng() * 0.06)})`);
+      g3.addColorStop(1, `rgba(${col}, 0)`);
+      ctx.fillStyle = g3;
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
   }
-  ctx.restore();
 
   // 暖舌前缘再加一块亮区
   if (warm) {
@@ -341,17 +348,18 @@ function seedFlow(count: number): FlowParticle[] {
   return arr;
 }
 
-function ensureFlow(v: Viewport): void {
-  if (flowParticles.length > 0 && flowView && flowView.width === v.width && flowView.height === v.height) {
+function ensureFlow(v: Viewport, count: number): void {
+  if (flowParticles.length === count && flowView && flowView.width === v.width && flowView.height === v.height) {
     return;
   }
-  flowParticles = seedFlow(180);
+  flowParticles = seedFlow(count);
   flowView = { width: v.width, height: v.height };
 }
 
 /** 海流粒子：随风向漂移的短拖尾，让"水在动"看得见。 */
 function drawFlow(ctx: CanvasRenderingContext2D, v: Viewport, s: SceneState): void {
-  ensureFlow(v);
+  const low = s.quality === "low";
+  ensureFlow(v, low ? 84 : 180);
   const now = s.time ?? performance.now() / 1000;
   const dt = flowClock > 0 ? clamp(now - flowClock, 0.001, 0.05) : 1 / 60;
   flowClock = now;
@@ -394,24 +402,31 @@ function drawFlow(ctx: CanvasRenderingContext2D, v: Viewport, s: SceneState): vo
     const tail = 0.8 + 0.7 * strength;
     const p0 = project([p.lon, p.lat], v);
     const p1 = project([p.lon - u * tail, p.lat - drift * 0.4], v);
-    const g = ctx.createLinearGradient(p1.x, p1.y, p0.x, p0.y);
-    g.addColorStop(0, `rgba(${cr},${cg},${cb},0)`);
-    g.addColorStop(1, `rgba(${cr},${cg},${cb},${a})`);
-    ctx.strokeStyle = g;
+    if (low) {
+      ctx.strokeStyle = `rgba(${cr},${cg},${cb},${a * 0.8})`;
+    } else {
+      const g = ctx.createLinearGradient(p1.x, p1.y, p0.x, p0.y);
+      g.addColorStop(0, `rgba(${cr},${cg},${cb},0)`);
+      g.addColorStop(1, `rgba(${cr},${cg},${cb},${a})`);
+      ctx.strokeStyle = g;
+    }
     ctx.lineWidth = 0.9 + 0.8 * strength + (p.speed - 0.7) * 1.2;
     ctx.beginPath();
     ctx.moveTo(p1.x, p1.y);
     ctx.lineTo(p0.x, p0.y);
     ctx.stroke();
-    ctx.fillStyle = `rgba(${cr},${cg},${cb},${Math.min(0.9, a * 1.3)})`;
-    ctx.beginPath();
-    ctx.arc(p0.x, p0.y, 0.9 + 0.7 * p.speed, 0, Math.PI * 2);
-    ctx.fill();
+    if (!low) {
+      ctx.fillStyle = `rgba(${cr},${cg},${cb},${Math.min(0.9, a * 1.3)})`;
+      ctx.beginPath();
+      ctx.arc(p0.x, p0.y, 0.9 + 0.7 * p.speed, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   ctx.restore();
 }
 
 function drawWind(ctx: CanvasRenderingContext2D, v: Viewport, s: SceneState): void {
+  const low = s.quality === "low";
   const east = s.wind > 0.42;
   const strength = clamp(Math.abs(s.wind - 0.25) / 1.0, 0, 1);
   const len = v.width * (0.012 + 0.026 * strength);
@@ -419,22 +434,24 @@ function drawWind(ctx: CanvasRenderingContext2D, v: Viewport, s: SceneState): vo
   const color = east ? `rgba(255, 186, 120, ${alpha})` : `rgba(125, 211, 252, ${alpha})`;
 
   const now = s.time ?? performance.now() / 1000;
+  const rows = low ? [-12, -4, 4, 12] : [-16, -10, -4, 4, 10, 16];
+  const lonStep = low ? 22 : 12;
   ctx.save();
   ctx.strokeStyle = color;
   ctx.lineWidth = 1.1 + strength * 1.3;
   ctx.lineCap = "round";
-  for (const lat of [-16, -10, -4, 4, 10, 16]) {
+  for (const lat of rows) {
     const rowPhase = lat * 0.37;
-    for (let lon = 150; lon <= 284; lon += 12) {
+    for (let lon = 150; lon <= 284; lon += lonStep) {
       const p = project([lon, lat], v);
       const dir = east ? 1 : -1;
       // 阵风带：一条自西向东（反相时向西）流动的亮度波 + 轻微呼吸
       const gust = Math.sin(now * 1.6 - lon * 0.14 + rowPhase);
-      const breath = Math.sin(now * 2.4 + lon * 0.08 + lat * 0.25);
+      const breath = low ? 0 : Math.sin(now * 2.4 + lon * 0.08 + lat * 0.25);
       ctx.globalAlpha = clamp(0.55 + 0.30 * gust + 0.15 * breath, 0.35, 1);
       const lenK = 0.70 + 0.30 * Math.sin((lon + lat) * 0.12 + now * 0.9);
       const half = len * lenK;
-      const bob = Math.sin(now * 1.1 + lon * 0.09 + lat * 0.4) * 1.5;
+      const bob = low ? 0 : Math.sin(now * 1.1 + lon * 0.09 + lat * 0.4) * 1.5;
       const y = p.y + bob;
       ctx.beginPath();
       ctx.moveTo(p.x - dir * half * 0.5, y);
@@ -488,7 +505,7 @@ function drawLabels(ctx: CanvasRenderingContext2D, v: Viewport): void {
 // ---------------------------------------------------------------- 入口
 
 export function drawScene(ctx: CanvasRenderingContext2D, v: Viewport, s: SceneState): void {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = s.quality === "low" ? 1 : Math.min(window.devicePixelRatio || 1, 2);
   buildStatic(v, dpr);
   if (!cached) return;
 

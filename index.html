@@ -23,6 +23,29 @@
         <div class="status" id="status">信风正常 · 暖水在太平洋西部</div>
       </section>
 
+      <section class="sandbox-panel hidden" id="sandbox-panel" aria-label="沙盒操作台">
+        <div class="sandbox-head">
+          <span>沙盒操作台</span>
+          <span class="sandbox-clock" id="sandbox-clock">2025-10</span>
+        </div>
+        <label class="sandbox-row" for="wind-slider">
+          <span>信风 → 西风异常</span>
+          <output id="wind-value" for="wind-slider">+0.0</output>
+        </label>
+        <input id="wind-slider" class="sandbox-slider" type="range" min="-1" max="1" step="0.1" value="0" />
+        <div class="sandbox-scale"><span>强信风 · 充电</span><span>西风暴发 · 加热</span></div>
+        <div class="sandbox-meter">
+          <div class="sandbox-meter-head"><span>暖水库存</span><b id="inventory-value">0.64</b></div>
+          <div class="sandbox-meter-track"><i id="inventory-bar"></i></div>
+        </div>
+        <div class="sandbox-actions">
+          <button id="btn-step" type="button">推进一月</button>
+          <button id="btn-wwb" type="button">西风暴发 · 0/3</button>
+          <button id="btn-sandbox-reset" type="button">重置沙盒</button>
+        </div>
+        <div class="sandbox-hint" id="sandbox-hint">拖动信风，再推进一个月</div>
+      </section>
+
       <aside class="right-panel">
         <div class="card">
           <div class="card-title">你的发现 <span id="discovery-count" class="count">0 / 4</span></div>
@@ -45,6 +68,7 @@
           <button id="btn-reset" type="button">↺ 重播</button>
           <button id="btn-speed" type="button">1×</button>
           <button id="btn-card" type="button">发现卡示例</button>
+          <button id="btn-mode" type="button">沙盒</button>
         </div>
         <canvas id="chart"></canvas>
         <div class="source">模型：recharge oscillator（概念模型，非预报） · 观测：NOAA CPC ONI（3 个月平均，至 2026-11） · 峰值报道 WMO/CMA 2026-12 3.3–3.5°C · 按 O 切换对比</div>

@@ -16,12 +16,12 @@
 - [x] 方案设计 v0.1：分镜、挑战、模型、数据、分工、失败设计、视觉规范（[docs/02-厄尔尼诺方案设计.md](docs/02-厄尔尼诺方案设计.md)）
 - [x] 任务板与接口约定 v0.1（待两人确认，[docs/03-任务板与接口约定.md](docs/03-任务板与接口约定.md)）
 - [x] T0 技术验证 + T1 骨架：M1–M4 测试通过、单文件构建、场景截图（[docs/04-T0技术验证记录.md](docs/04-T0技术验证记录.md)）
-- [x] T8 前置：真实海岸线底图（Natural Earth 50m）+ 海流粒子 / 阵风动画 / 暖舌羽化 / 海面纹理（见 [docs/04 §八、§九](docs/04-T0技术验证记录.md)，截图 [docs/assets/preview-wwb.png](docs/assets/preview-wwb.png)）
+- [x] T8 完成：真实海岸线底图 + 海流粒子 / 阵风动画 / 暖舌羽化；新增沙盒操作台（信风滑块、西风暴发、暖水库存、推进一月）与 4 条发现卡触发；高画质 60fps，弱机自动降 30fps（见 [docs/04 §十二](docs/04-T0技术验证记录.md)，截图 [docs/assets/t8-sandbox.jpg](docs/assets/t8-sandbox.jpg)）
 - [x] T7 真实数据对比：NOAA CPC ONI 接入，模拟三线（单月 / 3 个月平均 / 观测）同图 + 历史最高参考线；M1–M5 测试全过（[docs/04 §十](docs/04-T0技术验证记录.md)，截图 [docs/assets/t7-oni.png](docs/assets/t7-oni.png)）
 - [x] M2 组件脚手架：`preview/discovery-card.html` 独立预览页 + CSS 骨架；T4 的 Gemini prompt 在 [docs/prompts/T4-发现卡片组件-Gemini.md](docs/prompts/T4-发现卡片组件-Gemini.md)
 - [ ] M1 数据模块（尹）：src/data/content.ts 待填
 - [ ] T4 发现卡片组件（李）：组件已由 Gemini 交付到工作区，待集成验证后提交
-- [ ] T5 证书 / T8 沙盒 / T9 挑战状态机 / T10 四幕串联
+- [ ] T5 证书 / T9 挑战状态机 / T10 四幕串联
 - [ ] 制作过程文档 / 2 分钟演示视频 / 在线演示部署
 
 ## 目录（规划）
@@ -35,9 +35,10 @@ assets/    图片与素材（Gemini 生成图需存档 prompt）
 ## 本地验证
 
 ```bash
-npm run test:model     # 模型/数据测试（M1–M5，Node 直接跑）
-npm run verify:render  # 真浏览器渲染冒烟测试（需要本机 Edge）
 npm run build          # 类型检查 + 单文件构建
+npm run test:model     # 模型/数据测试（M1–M5，Node 直接跑）
+npm run verify:render  # T7 真浏览器渲染冒烟测试（需要本机 Edge）
+npm run verify:t8      # T8 沙盒与自适应画质回归（需要本机 Edge）
 ```
 
 ## 科学与数据边界

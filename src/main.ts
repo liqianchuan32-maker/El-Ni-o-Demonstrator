@@ -1,10 +1,19 @@
-import { DEMO_WIND, SCENARIO_INIT, simulate, smooth3, type MonthPoint } from "./core/model.ts";
+import {
+  DEMO_WIND,
+  SCENARIO_INIT,
+  simulate,
+  smooth3,
+  stepMonth,
+  monthLabel,
+  type ModelState,
+  type MonthPoint,
+} from "./core/model.ts";
 import { judgeRun } from "./core/challenge.ts";
-import { drawScene, type Viewport } from "./scene/pacific.ts";
+import { drawScene, type SceneQuality, type Viewport } from "./scene/pacific.ts";
 import { drawChart } from "./ui/chart.ts";
 import { OBSERVED_2026, RECORD_HIGH } from "./data/oni.ts";
 import { CONTENT } from "./data/content.ts";
-import { mountDiscoveryCard } from "./components/DiscoveryCard.ts";
+import { mountDiscoveryCard, type DiscoveryCardHandle } from "./components/DiscoveryCard.ts";
 
 import "./style.css";
 import "./components/DiscoveryCard.css";
@@ -32,8 +41,65 @@ const countEl = el<HTMLSpanElement>("discovery-count");
 const listEl = el<HTMLUListElement>("discovery-list");
 const debugEl = el<HTMLDivElement>("debug");
 const cardLayer = el<HTMLDivElement>("card-layer");
+const modeEl = el<HTMLSpanElement>("mode");
+const modeBtn = el<HTMLButtonElement>("btn-mode");
+const sandboxPanel = el<HTMLElement>("sandbox-panel");
+const sandboxClock = el<HTMLSpanElement>("sandbox-clock");
+const windSlider = el<HTMLInputElement>("wind-slider");
+const windValue = el<HTMLOutputElement>("wind-value");
+const inventoryValue = el<HTMLElement>("inventory-value");
+const inventoryBar = el<HTMLElement>("inventory-bar");
+const stepBtn = el<HTMLButtonElement>("btn-step");
+const wwbBtn = el<HTMLButtonElement>("btn-wwb");
+const sandboxResetBtn = el<HTMLButtonElement>("btn-sandbox-reset");
+const sandboxHint = el<HTMLDivElement>("sandbox-hint");
 
 const MONTH_RATE = 0.8; // 月/秒
+
+type Mode = "demo" | "sandbox";
+type DiscoveryId = (typeof CONTENT.discoveries)[number]["id"];
+
+interface T8Stats {
+  fps: number;
+  sceneMs: number;
+  quality: SceneQuality;
+  draws: number;
+  frames: number;
+  mode: "auto" | "forced";
+}
+
+type T8Window = Window & {
+  __t8Stats?: T8Stats;
+  __t8SetQuality?: (quality: SceneQuality, mode?: "auto" | "forced") => void;
+};
+
+const t8Window = window as T8Window;
+
+function makeSandboxStart(): { state: ModelState; points: MonthPoint[] } {
+  const first: MonthPoint = {
+    i: 0,
+    label: monthLabel(0),
+    wind: 0,
+    t: SCENARIO_INIT.t,
+    h: SCENARIO_INIT.h,
+  };
+  const next = stepMonth(SCENARIO_INIT, 0);
+  return {
+    state: next,
+    points: [
+      first,
+      {
+        i: 1,
+        label: monthLabel(1),
+        wind: 0,
+        t: next.t,
+        h: next.h,
+      },
+    ],
+  };
+}
+
+const sandboxStart = makeSandboxStart();
 
 const points: MonthPoint[] = simulate(DEMO_WIND.length, (i) => DEMO_WIND[i] ?? 0, SCENARIO_INIT);
 const smoothed = smooth3(points);
@@ -45,8 +111,30 @@ let speed = 1;
 let lastTs = 0;
 let discovered = 0;
 let judged = false;
-let cardMounted = false;
 let showObserved = true;
+let mode: Mode = "demo";
+let sandboxState: ModelState = sandboxStart.state;
+let sandboxPoints: MonthPoint[] = sandboxStart.points;
+let sandboxSmoothed: MonthPoint[] = smooth3(sandboxPoints);
+let sandboxWind = 0;
+let sandboxWwbCount = 0;
+let sandboxPeak = sandboxStart.state.t;
+const revealedDiscoveries = new Set<DiscoveryId>();
+let activeCard: DiscoveryCardHandle | null = null;
+let quality: SceneQuality = "high";
+let qualityMode: "auto" | "forced" = "auto";
+let fps = 60;
+let sceneMs = 0;
+let frames = 0;
+let draws = 0;
+let fpsWindowStart = 0;
+let fpsWindowFrames = 0;
+let slowWindows = 0;
+let lastRenderTs = 0;
+let firstFrameTs = 0;
+
+const stats: T8Stats = { fps, sceneMs, quality, draws, frames, mode: qualityMode };
+t8Window.__t8Stats = stats;
 
 let sceneCtx: CanvasRenderingContext2D | null = null;
 let chartCtx: CanvasRenderingContext2D | null = null;
@@ -54,7 +142,7 @@ let sceneView: Viewport = { width: 1, height: 1 };
 let chartView: Viewport = { width: 1, height: 1 };
 
 function fitCanvas(canvas: HTMLCanvasElement, view: Viewport): CanvasRenderingContext2D {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = quality === "low" ? 1 : Math.min(window.devicePixelRatio || 1, 2);
   const w = Math.max(1, canvas.clientWidth);
   const h = Math.max(1, canvas.clientHeight);
   canvas.width = Math.round(w * dpr);
@@ -71,6 +159,20 @@ function fitAll(): void {
   sceneCtx = fitCanvas(sceneCanvas, sceneView);
   chartCtx = fitCanvas(chartCanvas, chartView);
 }
+
+function setQuality(next: SceneQuality, nextMode: "auto" | "forced" = "auto"): void {
+  qualityMode = nextMode;
+  slowWindows = 0;
+  if (next !== quality) {
+    quality = next;
+    lastRenderTs = 0;
+    fitAll();
+  }
+  stats.quality = quality;
+  stats.mode = qualityMode;
+}
+
+t8Window.__t8SetQuality = setQuality;
 
 function formatIndex(t: number): string {
   const sign = t >= 0 ? "+" : "−";
@@ -91,6 +193,109 @@ function updateHud(t: number, wind: number, label: string): void {
   indexEl.innerHTML = `${formatIndex(t)}<span class="unit">°C</span>`;
   windbarEl.style.width = `${Math.round(Math.min(1, Math.max(0, (wind + 0.3) / 1.5)) * 100)}%`;
   statusEl.textContent = statusFor(t, wind);
+}
+
+const formatWind = (v: number): string => `${v >= 0 ? "+" : ""}${v.toFixed(1)}`;
+
+function sandboxLastPoint(): MonthPoint {
+  return sandboxPoints[sandboxPoints.length - 1];
+}
+
+function updateSandboxUI(): void {
+  const point = sandboxLastPoint();
+  sandboxClock.textContent = point.label;
+  windValue.textContent = formatWind(Number(windSlider.value));
+  inventoryValue.textContent = sandboxState.h.toFixed(2);
+  const inventoryPct = Math.min(1, Math.max(0, (sandboxState.h + 0.2) / 1.6));
+  inventoryBar.style.width = `${Math.round(inventoryPct * 100)}%`;
+  wwbBtn.textContent = `西风暴发 · ${sandboxWwbCount}/3`;
+  wwbBtn.disabled = sandboxWwbCount >= 3;
+  stepBtn.disabled = sandboxPoints.length >= 24;
+}
+
+function updateSandboxHud(): void {
+  updateHud(sandboxState.t, sandboxWind, sandboxLastPoint().label);
+}
+
+function resetSandbox(): void {
+  const start = makeSandboxStart();
+  sandboxState = start.state;
+  sandboxPoints = start.points;
+  sandboxSmoothed = smooth3(sandboxPoints);
+  sandboxWind = 0;
+  sandboxWwbCount = 0;
+  sandboxPeak = start.state.t;
+  windSlider.value = "0";
+  sandboxHint.textContent = "拖动信风，再推进一个月";
+  updateSandboxUI();
+  updateSandboxHud();
+}
+
+function revealDiscovery(id: DiscoveryId): void {
+  if (revealedDiscoveries.has(id)) return;
+  const card = CONTENT.discoveries.find((item) => item.id === id);
+  if (!card) return;
+  revealedDiscoveries.add(id);
+  activeCard?.hide();
+  const handle = mountDiscoveryCard(cardLayer, {
+    card,
+    onCollected: () => {
+      discovered += 1;
+      countEl.textContent = `${discovered} / ${CONTENT.discoveries.length}`;
+      listEl.querySelector(`[data-id="${id}"]`)?.classList.add("done");
+    },
+  });
+  activeCard = handle;
+  handle.show();
+  if (mode === "sandbox") sandboxHint.textContent = card.takeaway;
+}
+
+function triggerSandboxDiscoveries(previousT: number, nextT: number): void {
+  if (sandboxPoints.length >= 2) revealDiscovery("wind");
+  if (nextT >= 1.0) revealDiscovery("feedback");
+  if (nextT >= 1.5 || sandboxWwbCount >= 2) revealDiscovery("teleconnection");
+  if (sandboxPeak > 0.6 && nextT < previousT - 0.02) revealDiscovery("delay");
+}
+
+function stepSandbox(wind: number, source: "slider" | "wwb"): void {
+  if (mode !== "sandbox" || sandboxPoints.length >= 24) return;
+  const previousT = sandboxState.t;
+  const next = stepMonth(sandboxState, wind);
+  const i = sandboxPoints.length;
+  sandboxState = next;
+  sandboxWind = wind;
+  sandboxPoints.push({
+    i,
+    label: monthLabel(i),
+    wind,
+    t: next.t,
+    h: next.h,
+  });
+  sandboxSmoothed = smooth3(sandboxPoints);
+  sandboxPeak = Math.max(sandboxPeak, next.t);
+  if (source === "wwb") sandboxWwbCount += 1;
+  sandboxHint.textContent =
+    source === "wwb" ? "西风暴发：暖水被推向东太平洋" : `推进到 ${monthLabel(i)}`;
+  updateSandboxUI();
+  updateSandboxHud();
+  triggerSandboxDiscoveries(previousT, next.t);
+}
+
+function setMode(next: Mode): void {
+  mode = next;
+  const isSandbox = mode === "sandbox";
+  sandboxPanel.classList.toggle("hidden", !isSandbox);
+  modeEl.textContent = isSandbox ? "沙盒模式" : "演示模式";
+  modeBtn.textContent = isSandbox ? "演示" : "沙盒";
+  if (isSandbox) {
+    playing = false;
+    playBtn.textContent = "▶ 播放";
+    resultCard.classList.add("hidden");
+    updateSandboxUI();
+    updateSandboxHud();
+  } else {
+    sandboxHint.textContent = "拖动信风，再推进一个月";
+  }
 }
 
 function showResult(): void {
@@ -122,18 +327,9 @@ function togglePlay(): void {
 }
 
 function collectCard(): void {
-  if (cardMounted) return;
-  cardMounted = true;
-  const card = CONTENT.discoveries[0];
-  const handle = mountDiscoveryCard(cardLayer, {
-    card,
-    onCollected: () => {
-      discovered += 1;
-      countEl.textContent = `${discovered} / ${CONTENT.discoveries.length}`;
-      listEl.querySelector(`[data-id="${card.id}"]`)?.classList.add("done");
-    },
-  });
-  handle.show();
+  const next =
+    CONTENT.discoveries.find((card) => !revealedDiscoveries.has(card.id)) ?? CONTENT.discoveries[0];
+  revealDiscovery(next.id);
 }
 
 playBtn.addEventListener("click", togglePlay);
@@ -143,6 +339,15 @@ speedBtn.addEventListener("click", () => {
   speedBtn.textContent = `${speed}×`;
 });
 cardBtn.addEventListener("click", collectCard);
+modeBtn.addEventListener("click", () => setMode(mode === "sandbox" ? "demo" : "sandbox"));
+windSlider.addEventListener("input", () => {
+  sandboxWind = Number(windSlider.value);
+  windValue.textContent = formatWind(sandboxWind);
+  if (mode === "sandbox") updateHud(sandboxState.t, sandboxWind, sandboxLastPoint().label);
+});
+stepBtn.addEventListener("click", () => stepSandbox(Number(windSlider.value), "slider"));
+wwbBtn.addEventListener("click", () => stepSandbox(1.2, "wwb"));
+sandboxResetBtn.addEventListener("click", resetSandbox);
 
 document.addEventListener("keydown", (e) => {
   if (e.key === " ") {
@@ -163,14 +368,20 @@ document.addEventListener("keydown", (e) => {
     showObserved = !showObserved;
   } else if (e.key.toLowerCase() === "d") {
     debugEl.classList.toggle("hidden");
+  } else if (e.key.toLowerCase() === "q") {
+    setQuality(quality === "low" ? "high" : "low", "forced");
   }
 });
 
-// 截图/演示用：支持 #m=12 跳到某个月、#paused 暂停
+// 截图/演示用：支持 #m=12 跳到某个月、#paused 暂停、#sandbox 进入沙盒、#low/#high 强制画质
 function applyHash(): void {
   const params = new URLSearchParams(location.hash.replace(/^#/, ""));
+  if (params.has("sandbox")) setMode("sandbox");
+  else if (params.has("demo")) setMode("demo");
+  if (params.has("low")) setQuality("low", "forced");
+  else if (params.has("high")) setQuality("high", "forced");
   const raw = params.get("m");
-  if (raw === null) return;
+  if (raw === null || mode !== "demo") return;
   const target = Number(raw);
   if (!Number.isFinite(target)) return;
   cursor = Math.min(points.length - 1, Math.max(0, Math.floor(target)));
@@ -183,12 +394,39 @@ function applyHash(): void {
 }
 
 window.addEventListener("resize", fitAll);
+window.addEventListener("hashchange", applyHash);
 
 function frame(ts: number): void {
-  const dt = Math.min((ts - lastTs) / 1000, 0.1);
+  const rawDt = (ts - lastTs) / 1000;
+  const dt = Math.min(rawDt, 0.1);
   lastTs = ts;
+  if (firstFrameTs === 0) firstFrameTs = ts;
 
-  if (playing) {
+  if (fpsWindowStart === 0) {
+    fpsWindowStart = ts;
+  } else if (rawDt > 0.0001) {
+    fpsWindowFrames += 1;
+    if (ts - fpsWindowStart >= 1000) {
+      fps = (fpsWindowFrames * 1000) / (ts - fpsWindowStart);
+      fpsWindowFrames = 0;
+      fpsWindowStart = ts;
+      if (
+        qualityMode === "auto" &&
+        quality === "high" &&
+        ts - firstFrameTs > 2500 &&
+        document.visibilityState === "visible"
+      ) {
+        if (fps < 45 || sceneMs > 12) {
+          slowWindows += 1;
+          if (slowWindows >= 2) setQuality("low", "auto");
+        } else {
+          slowWindows = 0;
+        }
+      }
+    }
+  }
+
+  if (mode === "demo" && playing) {
     partial += dt * MONTH_RATE * speed;
     while (partial >= 1) {
       partial -= 1;
@@ -205,35 +443,78 @@ function frame(ts: number): void {
     }
   }
 
-  const cur = points[cursor];
-  const next = points[Math.min(cursor + 1, points.length - 1)];
-  const state = {
-    t: cur.t + (next.t - cur.t) * partial,
-    h: cur.h + (next.h - cur.h) * partial,
-    wind: cur.wind + (next.wind - cur.wind) * partial,
-    time: ts / 1000,
-  };
-
-  if (sceneCtx) drawScene(sceneCtx, sceneView, state);
-  if (chartCtx) {
-    drawChart(chartCtx, chartView, points, cursor + partial, {
-      observed: OBSERVED_2026,
-      smoothed,
-      record: RECORD_HIGH,
-      showObserved,
-    });
+  let state: { t: number; h: number; wind: number; time: number; quality: SceneQuality };
+  let cursorValue: number;
+  let label: string;
+  if (mode === "sandbox") {
+    state = {
+      t: sandboxState.t,
+      h: sandboxState.h,
+      wind: sandboxWind,
+      time: ts / 1000,
+      quality,
+    };
+    cursorValue = sandboxPoints.length - 1;
+    label = sandboxLastPoint().label;
+  } else {
+    const cur = points[cursor];
+    const next = points[Math.min(cursor + 1, points.length - 1)];
+    state = {
+      t: cur.t + (next.t - cur.t) * partial,
+      h: cur.h + (next.h - cur.h) * partial,
+      wind: cur.wind + (next.wind - cur.wind) * partial,
+      time: ts / 1000,
+      quality,
+    };
+    cursorValue = cursor + partial;
+    label = cur.label;
   }
 
-  updateHud(state.t, state.wind, cur.label);
+  const shouldDraw = quality === "high" || ts - lastRenderTs >= 1000 / 30 - 1;
+  if (shouldDraw) {
+    if (sceneCtx) {
+      const start = performance.now();
+      drawScene(sceneCtx, sceneView, state);
+      const elapsed = performance.now() - start;
+      sceneMs = sceneMs === 0 ? elapsed : sceneMs * 0.9 + elapsed * 0.1;
+    }
+    if (chartCtx) {
+      const chartPoints = mode === "sandbox" ? sandboxPoints : points;
+      const chartSmoothed = mode === "sandbox" ? sandboxSmoothed : smoothed;
+      drawChart(chartCtx, chartView, chartPoints, cursorValue, {
+        observed: OBSERVED_2026,
+        smoothed: chartSmoothed,
+        record: RECORD_HIGH,
+        showObserved,
+      });
+    }
+    draws += 1;
+    lastRenderTs = ts;
+  }
+  frames += 1;
+
+  updateHud(state.t, state.wind, label);
   debugEl.textContent = [
-    `cursor = ${cursor}  partial = ${partial.toFixed(2)}`,
+    mode === "sandbox"
+      ? `sandbox = ${sandboxPoints.length} 月  wwb = ${sandboxWwbCount}/3`
+      : `cursor = ${cursor}  partial = ${partial.toFixed(2)}`,
     `t = ${state.t.toFixed(2)}  h = ${state.h.toFixed(2)}  wind = ${state.wind.toFixed(2)}`,
-    `playing = ${playing}  speed = ${speed}×`,
+    `mode = ${mode}  playing = ${playing}  speed = ${speed}×`,
+    `fps = ${fps.toFixed(0)}  scene = ${sceneMs.toFixed(2)} ms  draws = ${draws}`,
+    `quality = ${quality} (${qualityMode})  · 按 Q 切换`,
   ].join("\n");
+
+  stats.fps = fps;
+  stats.sceneMs = sceneMs;
+  stats.quality = quality;
+  stats.draws = draws;
+  stats.frames = frames;
+  stats.mode = qualityMode;
 
   requestAnimationFrame(frame);
 }
 
+setMode("demo");
 applyHash();
 fitAll();
 requestAnimationFrame((ts) => {

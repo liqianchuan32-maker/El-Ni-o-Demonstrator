@@ -5,12 +5,13 @@
   "type": "module",
   "description": "太平洋的跷跷板 · 厄尔尼诺互动科学原型（南理工 48h AI 黑客松）",
   "scripts": {
-    "dev": "vite --host 127.0.0.1",
-    "build": "tsc --noEmit && vite build",
+    "dev": "vite --host 127.0.0.1 --configLoader runner",
+    "build": "tsc --noEmit && vite build --configLoader runner",
     "preview": "vite preview --host 127.0.0.1",
     "test:model": "node test/model.test.ts",
     "calibrate": "node tools/calibrate.ts",
-    "verify:render": "node tools/verify-render.mjs"
+    "verify:render": "node tools/verify-render.mjs",
+    "verify:t8": "node tools/verify-t8.mjs"
   },
   "devDependencies": {
     "typescript": "^5.7.2",
