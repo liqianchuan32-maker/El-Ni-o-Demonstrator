@@ -76,6 +76,11 @@ export function drawChart(
   }
 
   const clamped = Math.min(Math.max(cursor, 0), points.length - 1);
+  // 小数进度：i0/i1/frac + tipT，用于让已播部分末端平滑跟随光标
+  const i0f = Math.floor(clamped);
+  const i1f = Math.min(i0f + 1, points.length - 1);
+  const frac = clamped - i0f;
+  const tipT = points[i0f].t + (points[i1f].t - points[i0f].t) * frac;
 
   // 全量淡线
   ctx.strokeStyle = "rgba(255, 122, 69, 0.25)";
@@ -87,10 +92,11 @@ export function drawChart(
   });
   ctx.stroke();
 
-  // 已播部分：填充
+  // 已播部分：填充（末端按小数进度插值，避免每月一跳）
   ctx.beginPath();
   ctx.moveTo(x(0), y(0));
-  for (let i = 0; i <= clamped; i++) ctx.lineTo(x(i), y(points[i].t));
+  for (let i = 0; i <= i0f; i++) ctx.lineTo(x(i), y(points[i].t));
+  if (frac > 1e-4 && i1f !== i0f) ctx.lineTo(x(clamped), y(tipT));
   ctx.lineTo(x(clamped), y(0));
   ctx.closePath();
   const fill = ctx.createLinearGradient(0, PAD_T, 0, h - PAD_B);
@@ -133,32 +139,34 @@ export function drawChart(
     const sm = opts.smoothed;
     ctx.strokeStyle = "rgba(255, 209, 102, 0.55)";
     ctx.lineWidth = 1.2;
+    const sm0 = sm[i0f];
+    const sm1 = sm[i1f] ?? sm0;
+    const smTip = sm0.t + (sm1.t - sm0.t) * frac;
     ctx.beginPath();
-    for (let i = 0; i <= clamped; i++) {
+    for (let i = 0; i <= i0f; i++) {
       if (i === 0) ctx.moveTo(x(i), y(sm[i].t));
       else ctx.lineTo(x(i), y(sm[i].t));
     }
+    if (frac > 1e-4 && i1f !== i0f) ctx.lineTo(x(clamped), y(smTip));
     ctx.stroke();
   }
 
-  // 模拟亮线（画在观测线之上）
+  // 模拟亮线（画在观测线之上；末端按小数进度插值）
   ctx.strokeStyle = "#ff7a45";
   ctx.lineWidth = 2;
+  ctx.lineCap = "round";
   ctx.beginPath();
-  for (let i = 0; i <= clamped; i++) {
+  for (let i = 0; i <= i0f; i++) {
     if (i === 0) ctx.moveTo(x(i), y(points[i].t));
     else ctx.lineTo(x(i), y(points[i].t));
   }
+  if (frac > 1e-4 && i1f !== i0f) ctx.lineTo(x(clamped), y(tipT));
   ctx.stroke();
+  ctx.lineCap = "butt";
 
-  // 光标
-  // cursor 是「整数月下标 + 月内进度」的小数，必须先拆成 i0/i1 再插值；
-  // 直接用 points[clamped] 会得到 undefined 并抛 TypeError。
-  const i0 = Math.floor(clamped);
-  const i1 = Math.min(i0 + 1, points.length - 1);
-  const frac = clamped - i0;
+  // 光标（i0/i1/frac/tipT 已在函数开头算好）
   const cx = x(clamped);
-  const cy = y(points[i0].t + (points[i1].t - points[i0].t) * frac);
+  const cy = y(tipT);
   ctx.strokeStyle = "rgba(230, 238, 248, 0.45)";
   ctx.setLineDash([3, 3]);
   ctx.beginPath();
@@ -208,12 +216,20 @@ export function drawChart(
     ctx.fillText(row.text, legendX + LB_W + LB_GAP, yy + 3);
   });
 
-  // 月份刻度（每 3 个月）
+  // 月份刻度：每月一个小刻度，每 3 个月标文字
+  const axisY = h - PAD_B;
+  points.forEach((_, i) => {
+    ctx.strokeStyle = i % 3 === 0 ? "rgba(139, 155, 184, 0.4)" : "rgba(139, 155, 184, 0.16)";
+    ctx.beginPath();
+    ctx.moveTo(x(i), axisY + 2);
+    ctx.lineTo(x(i), axisY + (i % 3 === 0 ? 7 : 5));
+    ctx.stroke();
+  });
   ctx.fillStyle = "rgba(139, 155, 184, 0.7)";
   ctx.font = "10px Consolas, monospace";
   ctx.textAlign = "center";
   points.forEach((p, i) => {
     if (i % 3 !== 0) return;
-    ctx.fillText(p.label.slice(2).replace("-", "/"), x(i), h - 4);
+    ctx.fillText(p.label.slice(2).replace("-", "/"), x(i), h - 3);
   });
 }

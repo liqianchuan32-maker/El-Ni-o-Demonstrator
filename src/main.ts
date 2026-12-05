@@ -385,7 +385,7 @@ function applyHash(): void {
   const target = Number(raw);
   if (!Number.isFinite(target)) return;
   cursor = Math.min(points.length - 1, Math.max(0, Math.floor(target)));
-  partial = 0;
+  partial = Math.min(0.999, Math.max(0, target - cursor));
   if (params.has("paused") || cursor === points.length - 1) {
     playing = false;
     playBtn.textContent = "▶ 播放";
