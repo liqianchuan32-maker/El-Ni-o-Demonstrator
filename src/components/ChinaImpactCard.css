@@ -1,0 +1,426 @@
+/* ============================================================
+   T6 中国影响卡面板（2×2 · 聚焦单张）· 视觉 docs/02 §14.3
+   深色仪器面板 + 暖橙细边 + 金色角标；零外部字体/图片，全部 CSS 绘制。
+   token 来自 src/style.css :root；独立预览页未加载时用括号内回退值。
+   正文 ≥15px、来源 11px；<900px 单列滚动；尊重 prefers-reduced-motion。
+   ============================================================ */
+
+.china-impact,
+.china-impact *,
+.china-impact *::before,
+.china-impact *::after {
+  box-sizing: border-box;
+}
+
+/* ---- 整层：铺满 root（#card-layer 之类），背景压暗但保留舞台层次 ---- */
+.china-impact {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(12px, 2.4vw, 28px);
+  color: var(--text, #e6eef8);
+  font-family: var(--sans, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.2s ease, visibility 0s linear 0.22s;
+}
+
+.china-impact.show {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.24s ease, visibility 0s;
+}
+
+.ci-backdrop {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 42%, rgba(14, 23, 48, 0.72), rgba(4, 8, 20, 0.9) 78%);
+  backdrop-filter: blur(4px);
+}
+
+/* ---- 面板：深色玻璃 + 顶边光丝（纯 CSS，不引图片） ---- */
+.ci-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(960px, 100%);
+  max-height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid rgba(255, 122, 69, 0.34);
+  border-radius: 16px;
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(255, 122, 69, 0.1), transparent 56%),
+    linear-gradient(168deg, #17274a 0%, #0e1730 56%, #0a1124 100%);
+  box-shadow: 0 32px 90px -24px rgba(0, 0, 0, 0.8), 0 10px 30px -12px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transform: translateY(14px) scale(0.994);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.china-impact.show .ci-panel {
+  transform: none;
+}
+
+.ci-panel::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14px;
+  right: 14px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255, 179, 71, 0.85), rgba(255, 122, 69, 0.5), transparent);
+}
+
+/* ---- 头部 ---- */
+.ci-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px 24px 15px;
+  border-bottom: 1px solid rgba(120, 160, 220, 0.14);
+}
+
+.ci-heading {
+  min-width: 0;
+}
+
+.ci-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: 0.22em;
+  color: var(--warm, #ff7a45);
+}
+
+.ci-eyebrow::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--warm, #ff7a45);
+  box-shadow: 0 0 10px rgba(255, 122, 69, 0.9);
+}
+
+.ci-title {
+  margin: 6px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+  color: #f3f8ff;
+}
+
+.ci-sub {
+  margin: 6px 0 0;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--muted, #8fa3c0);
+}
+
+.ci-sub kbd,
+.ci-close kbd,
+.ci-foot kbd {
+  display: inline-block;
+  padding: 1px 5px;
+  border: 1px solid rgba(120, 160, 220, 0.34);
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.22);
+  color: rgba(230, 238, 248, 0.78);
+  font-family: var(--mono, "SF Mono", "Cascadia Mono", "JetBrains Mono", Consolas, monospace);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.ci-close {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 122, 69, 0.5);
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(255, 122, 69, 0.2), rgba(255, 122, 69, 0.08));
+  color: #ffd8c7;
+  font-family: inherit;
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease, box-shadow 0.16s ease, transform 0.1s ease;
+}
+
+.ci-close:hover {
+  border-color: rgba(255, 179, 71, 0.9);
+  background: linear-gradient(180deg, rgba(255, 122, 69, 0.32), rgba(255, 122, 69, 0.16));
+  box-shadow: 0 0 18px -6px rgba(255, 122, 69, 0.8);
+}
+
+.ci-close:active {
+  transform: translateY(1px);
+}
+
+/* ---- 2×2 网格；<900px 由媒体查询切单列，超出面板高度时在网格内滚动 ---- */
+.ci-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: 14px;
+  padding: 18px 24px 22px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 122, 69, 0.45) transparent;
+}
+
+.ci-grid::-webkit-scrollbar {
+  width: 8px;
+}
+
+.ci-grid::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(255, 122, 69, 0.4);
+}
+
+/* ---- 单张卡：原生 button，整卡可点，Tab / 回车可达 ---- */
+.ci-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 16px 18px 14px;
+  text-align: left;
+  font-family: inherit;
+  color: inherit;
+  cursor: pointer;
+  border: 1px solid rgba(120, 160, 220, 0.2);
+  border-radius: 12px;
+  background: linear-gradient(165deg, rgba(20, 35, 71, 0.9), rgba(12, 20, 42, 0.92));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease, transform 0.1s ease;
+}
+
+.ci-card:hover {
+  border-color: rgba(255, 122, 69, 0.52);
+}
+
+.ci-card:active {
+  transform: translateY(1px);
+}
+
+.ci-card:focus-visible {
+  outline: 2px solid var(--cool, #38bdf8);
+  outline-offset: 2px;
+}
+
+/* 聚焦态：暖橙描边 + 左缘光条 + 轻微提亮，和键盘焦点环区分开 */
+.ci-card.is-focused {
+  border-color: rgba(255, 122, 69, 0.85);
+  background:
+    radial-gradient(120% 100% at 0% 0%, rgba(255, 122, 69, 0.16), transparent 62%),
+    linear-gradient(165deg, rgba(26, 42, 80, 0.96), rgba(14, 23, 48, 0.96));
+  box-shadow: 0 0 0 1px rgba(255, 122, 69, 0.4), 0 16px 40px -18px rgba(255, 122, 69, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.ci-card.is-focused::after {
+  content: "";
+  position: absolute;
+  top: 14px;
+  bottom: 14px;
+  left: 0;
+  width: 2px;
+  border-radius: 0 2px 2px 0;
+  background: linear-gradient(180deg, var(--gold, #ffd166), var(--warm, #ff7a45));
+  box-shadow: 0 0 12px rgba(255, 122, 69, 0.8);
+}
+
+.ci-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+}
+
+.ci-window {
+  flex: 0 0 auto;
+  font-family: var(--mono, "SF Mono", "Cascadia Mono", "JetBrains Mono", Consolas, monospace);
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  color: var(--cool, #38bdf8);
+}
+
+/* 固定角标：每张卡都带，两条短句，不用图片 */
+.ci-badge {
+  flex: 0 1 auto;
+  max-width: 15em;
+  margin-left: auto;
+  padding-left: 10px;
+  border-left: 1px solid rgba(255, 209, 102, 0.24);
+  font-size: 11px;
+  line-height: 1.5;
+  text-align: right;
+  letter-spacing: 0.01em;
+  color: rgba(255, 209, 102, 0.72);
+}
+
+.ci-region {
+  display: block;
+  margin-top: 12px;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  color: #f3f8ff;
+}
+
+/* 现象 / 机制：数据已限字数，2 行 line-clamp 兜底，完整文字在 title 上 */
+.ci-phenomenon {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  margin-top: 7px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  font-size: 15px;
+  line-height: 1.6;
+  color: rgba(230, 238, 248, 0.94);
+}
+
+.ci-mechanism {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 9px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: rgba(169, 185, 210, 0.95);
+}
+
+.ci-mech-label {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  padding: 1px 5px;
+  border: 1px solid rgba(255, 209, 102, 0.28);
+  border-radius: 4px;
+  font-size: 11px;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  color: rgba(255, 209, 102, 0.8);
+}
+
+.ci-mechanism-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+.ci-source {
+  display: block;
+  margin-top: auto;
+  padding-top: 12px;
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--muted, #8fa3c0);
+  overflow-wrap: anywhere;
+}
+
+.ci-empty {
+  grid-column: 1 / -1;
+  margin: 12px 0;
+  font-size: 15px;
+  line-height: 1.7;
+  text-align: center;
+  color: var(--muted, #8fa3c0);
+}
+
+/* ---- <900px：2×2 改单列，网格区域滚动 ---- */
+@media (max-width: 899px) {
+  .ci-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-auto-rows: auto;
+  }
+}
+
+/* ---- 窄屏：压缩头部/内边距，角标可换到下一行右侧 ---- */
+@media (max-width: 600px) {
+  .china-impact {
+    padding: 10px;
+  }
+
+  .ci-head {
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 16px 16px 12px;
+  }
+
+  .ci-close {
+    margin-left: 0;
+  }
+
+  .ci-title {
+    font-size: 19px;
+  }
+
+  .ci-grid {
+    gap: 12px;
+    padding: 14px 16px 16px;
+  }
+
+  .ci-card {
+    padding: 14px 15px 12px;
+  }
+
+  .ci-badge {
+    max-width: none;
+    padding-left: 0;
+    border-left: 0;
+    text-align: left;
+  }
+}
+
+/* ---- 降低动效：去掉滑入 / 过渡（必须同时覆盖 .show，避免特异度被压过） ---- */
+@media (prefers-reduced-motion: reduce) {
+  .china-impact,
+  .china-impact.show {
+    transition: none;
+  }
+
+  .china-impact .ci-panel,
+  .china-impact.show .ci-panel {
+    transition: none;
+    transform: none;
+  }
+
+  .ci-card,
+  .ci-close {
+    transition: none;
+  }
+
+  .ci-card:active,
+  .ci-close:active {
+    transform: none;
+  }
+}

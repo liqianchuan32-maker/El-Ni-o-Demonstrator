@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>T6 预览 · 中国影响卡面板</title>
+    <style>
+      :root {
+        --bg: #0a1024;
+        --panel: #0e1730;
+        --line: #1e2b4d;
+        --text: #e6eef8;
+        --muted: #8fa3c0;
+        --warm: #ff7a45;
+        --cool: #38bdf8;
+        --gold: #ffd166;
+        --mono: "SF Mono", "Cascadia Mono", "JetBrains Mono", Consolas, monospace;
+        --sans: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+      }
+      html, body { margin: 0; height: 100%; }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+        overflow: hidden;
+      }
+      #app { display: flex; flex-direction: column; height: 100%; }
+      #bar {
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+        padding: 10px 16px; border-bottom: 1px solid var(--line);
+      }
+      #bar strong { font-size: 13px; color: var(--warm); letter-spacing: 0.06em; }
+      #bar .state {
+        font-family: var(--mono); font-size: 12px; color: var(--muted);
+        letter-spacing: 0.04em;
+      }
+      #bar .state b { color: var(--text); font-weight: 600; }
+      button {
+        min-height: 44px; padding: 0 14px; cursor: pointer;
+        border: 1px solid #2b3d63; border-radius: 10px;
+        background: #0e1730; color: var(--text);
+        font-family: inherit; font-size: 13px;
+        transition: border-color 0.16s ease, color 0.16s ease;
+      }
+      button:hover { border-color: var(--cool); }
+      button:focus-visible { outline: 2px solid var(--cool); outline-offset: 2px; }
+      #logbar {
+        display: flex; align-items: flex-start; gap: 14px;
+        min-height: 40px; padding: 8px 16px;
+        border-bottom: 1px solid var(--line);
+        font-family: var(--mono); font-size: 12px; line-height: 1.7;
+      }
+      #logbar > span { flex: 0 0 auto; color: var(--muted); }
+      #log { flex: 1 1 auto; min-width: 0; color: var(--gold); }
+      #log .empty { color: #5f6f8f; }
+      #log div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      #stage {
+        position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden;
+        background: radial-gradient(1200px 600px at 70% 45%, #11203d, #081020 72%);
+      }
+      #hint {
+        position: absolute; left: 24px; top: 24px; max-width: 470px;
+        font-size: 12px; line-height: 1.9; color: var(--muted);
+      }
+      #hint code { color: var(--gold); font-family: var(--mono); }
+      #hint b { color: var(--text); font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <div id="bar">
+        <strong>T6 预览 · 中国影响卡</strong>
+        <button id="btn-show" type="button">显示面板</button>
+        <button id="btn-hide" type="button">隐藏面板</button>
+        <button id="btn-focus" type="button">聚焦 china-2</button>
+        <span class="state">面板：<b id="panel-status">隐藏</b></span>
+        <span class="state" id="close-count">onClose: 0</span>
+      </div>
+      <div id="logbar">
+        <span>回调日志</span>
+        <div id="log"><div class="empty">onRegionFocus: —</div></div>
+      </div>
+      <div id="stage">
+        <div id="hint">
+          点「显示面板」预览 4 张中国影响卡；点卡片高亮并触发
+          <code>onRegionFocus</code>，再点取消。<br />
+          键盘：<b>Tab</b> 遍历卡片 · <b>回车/空格</b> 聚焦 · <b>Esc</b> 关闭。<br />
+          窄于 900px 自动单列滚动；<code>#card=china-2</code> 自动显示并聚焦。
+        </div>
+      </div>
+    </div>
+    <script type="module" src="./china-impact-preview.ts"></script>
+  </body>
+</html>
