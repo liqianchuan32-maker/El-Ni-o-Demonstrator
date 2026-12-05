@@ -1,6 +1,6 @@
 // T10 四幕主线 UI 冒烟测试：Edge headless + CDP 打开 dist/index.html#story。
-// 覆盖：第一幕 → T9 挑战 → 成功后真实档案 → 中国影响 → 收尾；
-// 以及挑战失败时不存在「进入真实档案」分支。
+// 覆盖：第一幕 → T9 挑战 → 成功（S / A 无失败）后真实档案 → 中国影响 → 收尾；
+// 以及失败/带失败卡的 A 不存在「进入真实档案」分支、按钮为「再调一次」。
 
 import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -183,7 +183,23 @@ try {
   await delay(800);
   check("证书导出可触发", await evaluate(`window.__certClicked === true`));
 
-  // 失败无分支：重新载入主线，走 F4 路线，不能出现「进入真实档案」。
+  // A（无失败卡）也算成功：走 A 路线，应出现「进入真实档案」。
+  await send("Page.navigate", { url: `${PAGE}?run=a-pass#story` });
+  await delay(1800);
+  check("A 路线重载到第一幕", (await storyStage()) === "1 / 4", await storyStage());
+  check("A 路线进入第二幕", await clickButton("#story-actions", "进入复刻 2026"));
+  await delay(250);
+  for (const value of ["strong", "open", "fire", "onTime", "slightly"]) {
+    await clickChoice(value);
+    await delay(160);
+  }
+  await delay(500);
+  const aGrade = await evaluate(`document.querySelector("#story-body .story-grade")?.textContent ?? ""`);
+  const aHasForward = await evaluate(`[...document.querySelectorAll("#story-actions button")].some((button) => button.textContent.includes("进入真实档案"))`);
+  check("A 路线档位 A", aGrade === "A", `grade=${aGrade}`);
+  check("A（无失败）出现真实档案入口", aHasForward);
+
+  // 失败无分支：重新载入主线，走 F4 路线（A 档但带失败卡），不能出现「进入真实档案」。
   await send("Page.navigate", { url: `${PAGE}?run=fail#story` });
   await delay(1800);
   check("失败路径重载到第一幕", (await storyStage()) === "1 / 4", await storyStage());
@@ -196,10 +212,10 @@ try {
   await delay(500);
   const failGrade = await evaluate(`document.querySelector("#story-body .story-grade")?.textContent ?? ""`);
   const hasForward = await evaluate(`[...document.querySelectorAll("#story-actions button")].some((button) => button.textContent.includes("进入真实档案"))`);
-  const hasRetry = await evaluate(`[...document.querySelectorAll("#story-actions button")].some((button) => button.textContent.includes("回到最近决策点"))`);
+  const hasRetry = await evaluate(`[...document.querySelectorAll("#story-actions button")].some((button) => button.textContent.includes("再调一次"))`);
   check("F4 失败档位 A", failGrade === "A", `grade=${failGrade}`);
-  check("失败后没有中国影响分支", !hasForward);
-  check("失败后可回到最近决策点", hasRetry);
+  check("F4（带失败卡）没有真实档案分支", !hasForward);
+  check("F4 后按钮为再调一次", hasRetry);
   check("页面无未捕获异常", exceptions.length === 0, exceptions.slice(0, 2).join(" | "));
 
   const failed = results.filter((result) => !result.ok);

@@ -350,7 +350,7 @@ function renderChallenge(): void {
       failCard?.title ?? (result.grade === "S" ? "复刻成功" : "很接近了");
     challengeFailBody.textContent = failCard?.body ?? result.note;
     challengeRetryBtn.dataset.stage = result.retryStage;
-    challengeRetryBtn.textContent = "回到最近决策点";
+    challengeRetryBtn.textContent = result.grade === "A" ? "再调一次" : "回到最近决策点";
     return;
   }
 
@@ -407,13 +407,19 @@ function storyChoice(value: ChallengeChoiceValue, label: string, hint: string): 
   storyBody.appendChild(button);
 }
 
+function todayISODate(): string {
+  const now = new Date();
+  const pad = (value: number): string => String(value).padStart(2, "0");
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
 async function downloadCertificate(): Promise<void> {
   const name = window.prompt("证书上写谁的名字？", "探索者")?.trim() || "探索者";
   try {
     const blob = await exportCertificatePNG({
       name,
       discoveries: CONTENT.discoveries,
-      date: "2026-12-05",
+      date: todayISODate(),
     });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -503,9 +509,13 @@ function renderStory(): void {
   if (storyAct === 2) {
     if (storyChallenge.stage === "result" && storyChallenge.result) {
       const result = storyChallenge.result;
+      const passed = result.grade === "S" || (result.grade === "A" && result.fail === null);
       storyStageLabel.textContent = `${result.grade} · ${result.fail ?? "完成"}`;
       storyTitle.textContent = "第二幕 · 挑战结果";
-      storyDesc.textContent = result.note;
+      storyDesc.textContent =
+        passed && result.grade === "A"
+          ? "接近成功：曲线和 2026 的实测已基本对上，只差一点强度或时机。"
+          : result.note;
       const grade = document.createElement("div");
       grade.className = "story-grade";
       grade.textContent = result.grade;
@@ -521,12 +531,12 @@ function renderStory(): void {
         ? `${failCard.title}：${failCard.body}`
         : result.grade === "S"
           ? "复刻成功，进入真实档案。"
-          : "很接近了，回到最近决策点再调一次。";
+          : "很接近了：只差一点强度或时机，也可以进入真实档案。";
       storyBody.appendChild(note);
-      if (result.grade === "S") {
+      if (passed) {
         storyAction("进入真实档案", () => startStoryAct(3));
       } else {
-        storyAction("回到最近决策点", () => {
+        storyAction(result.grade === "A" ? "再调一次" : "回到最近决策点", () => {
           storyChallenge = retryChallenge(storyChallenge);
           renderStory();
         });
