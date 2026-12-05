@@ -113,6 +113,9 @@ aside.discovery-card .dc-close kbd {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  aside.discovery-card { transition: none; }
+  /* 必须同时覆盖 .show：@media 不提升特异度，单独的 aside.discovery-card(0,1,1)
+     会被 aside.discovery-card.show(0,2,1) 压过，导致展开时仍在滑入。 */
+  aside.discovery-card,
+  aside.discovery-card.show { transition: none; }
   aside.discovery-card .dc-dots i.on { animation: none; }
 }
