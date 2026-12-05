@@ -1,17 +1,20 @@
 // ============================================================
-// 内容数据（T2/T3：尹负责；这里先放可运行的草稿，字段与 docs/03 §4 一致）
+// 内容数据 T2 v1（尹负责；字段与 docs/03 §4 一致）
 // 规则：字数超限、来源缺失会被 tsc/评审标出来；文案不写"预测"语气。
 // ============================================================
 
+export type DiscoveryId = "wind" | "feedback" | "delay" | "teleconnection";
+export type FailureId = "F1" | "F2" | "F3" | "F4" | "F5";
+
 export interface DiscoveryCard {
-  id: "wind" | "feedback" | "delay" | "teleconnection";
+  id: DiscoveryId;
   title: string; // ≤16 字
   body: string; // ≤40 字
   takeaway: string; // ≤30 字：一句话带走
 }
 
 export interface FailureCard {
-  id: "F1" | "F2" | "F3" | "F4" | "F5";
+  id: FailureId;
   title: string; // ≤12 字
   body: string; // ≤40 字
 }
@@ -68,7 +71,7 @@ export const CONTENT: ContentPack = {
     },
   ],
   failures: [
-    { id: "F1", title: "风太强", body: "信风压得太狠，暖水没往东走，海温起不来。" },
+    { id: "F1", title: "风没松开", body: "信风没松到临界点，暖水推不过去，正反馈启动不了。" },
     { id: "F2", title: "库存不够", body: "之前暖水攒得太少，西风暴发推不出强厄尔尼诺。" },
     { id: "F3", title: "爆发太晚", body: "西风暴发太晚，暖水来不及在 12 月前见顶。" },
     { id: "F4", title: "用力过猛", body: "西风太猛，峰值提前且超调，反而对不上记录。" },
@@ -109,13 +112,13 @@ export const CONTENT: ContentPack = {
     },
   ],
   events: [
-    { id: "e1", date: "2025-10", title: "窗口打开", body: "赤道中东太平洋进入弱拉尼娜尾声，暖水开始在西边堆积。" },
+    { id: "e1", date: "2025-10", title: "窗口打开", body: "赤道中东太平洋进入弱拉尼娜尾声，暖水开始在西边堆积。", source: "NOAA CPC ONI（2025 SON −0.57）" },
     { id: "e2", date: "2025-12", title: "暖水充电", body: "赤道西太平洋暖水库存明显回升，为强厄尔尼诺提供燃料。" },
     { id: "e3", date: "2026-03", title: "信风松动", body: "弱信风状态出现，暖水开始向东流动。" },
     { id: "e4", date: "2026-05", title: "第一次西风暴发", body: "西风暴发把暖水向东推，海温异常首次超过 +0.5°C。" },
     { id: "e5", date: "2026-07", title: "继续加热", body: "正反馈启动，海温加速上升，暖水库存开始消耗。" },
-    { id: "e6", date: "2026-10", title: "峰值前夜", body: "Niño3.4 指数升至 +3.3°C 附近，超过 2015–2016 峰值。" },
-    { id: "e7", date: "2026-12", title: "见顶", body: "历史上最强厄尔尼诺事件达到峰值，随后开始减弱。" },
-    { id: "e8", date: "2027-01", title: "降温开始", body: "暖水耗尽，海温逐步回落，拉尼娜可能接棒。" },
+    { id: "e6", date: "2026-10", title: "峰值前夜", body: "3 个月 ONI +2.73°C，超过 2015–16 的 +2.59°C。", source: "NOAA CPC ONI（2026 SON +2.73）" },
+    { id: "e7", date: "2026-12", title: "见顶", body: "1950 年以来最强厄尔尼诺事件达到峰值，随后开始减弱。", source: "WMO 2026-11 更新 / CMA 2026-12" },
+    { id: "e8", date: "2027-01", title: "降温开始", body: "暖水库存见底，海温开始回落，事件进入衰减阶段。" },
   ],
 };
