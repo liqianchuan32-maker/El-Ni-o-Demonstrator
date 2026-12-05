@@ -32,6 +32,14 @@ src/       源码：Vite + TypeScript + Canvas 2D
 assets/    图片与素材（Gemini 生成图需存档 prompt）
 ```
 
+## 本地验证
+
+```bash
+npm run test:model     # 模型/数据测试（M1–M5，Node 直接跑）
+npm run verify:render  # 真浏览器渲染冒烟测试（需要本机 Edge）
+npm run build          # 类型检查 + 单文件构建
+```
+
 ## 科学与数据边界
 
 - 时间轴主数据：NOAA CPC ONI（3 个月滑动平均）；中国影响：CMA / 央广原文；2026 背景：WMO 2026 年 11 月更新。

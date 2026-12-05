@@ -152,9 +152,13 @@ export function drawChart(
   ctx.stroke();
 
   // 光标
-  const frac = clamped - Math.floor(clamped);
+  // cursor 是「整数月下标 + 月内进度」的小数，必须先拆成 i0/i1 再插值；
+  // 直接用 points[clamped] 会得到 undefined 并抛 TypeError。
+  const i0 = Math.floor(clamped);
+  const i1 = Math.min(i0 + 1, points.length - 1);
+  const frac = clamped - i0;
   const cx = x(clamped);
-  const cy = y(points[clamped].t + (points[Math.min(clamped + 1, points.length - 1)].t - points[clamped].t) * frac);
+  const cy = y(points[i0].t + (points[i1].t - points[i0].t) * frac);
   ctx.strokeStyle = "rgba(230, 238, 248, 0.45)";
   ctx.setLineDash([3, 3]);
   ctx.beginPath();

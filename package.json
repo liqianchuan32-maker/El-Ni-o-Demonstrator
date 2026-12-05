@@ -9,7 +9,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test:model": "node test/model.test.ts",
-    "calibrate": "node tools/calibrate.ts"
+    "calibrate": "node tools/calibrate.ts",
+    "verify:render": "node tools/verify-render.mjs"
   },
   "devDependencies": {
     "typescript": "^5.7.2",
