@@ -9,6 +9,16 @@ import {
   type MonthPoint,
 } from "./core/model.ts";
 import { judgeRun } from "./core/challenge.ts";
+import {
+  CHALLENGE_STEPS,
+  chooseChallenge,
+  createChallengeSession,
+  retryChallenge,
+  stageNumber,
+  type ChallengeChoiceValue,
+  type ChallengeSession,
+  type ChallengeStage,
+} from "./core/challengeRun.ts";
 import { drawScene, type SceneQuality, type Viewport } from "./scene/pacific.ts";
 import { drawChart } from "./ui/chart.ts";
 import { OBSERVED_2026, RECORD_HIGH } from "./data/oni.ts";
@@ -44,6 +54,7 @@ const debugEl = el<HTMLDivElement>("debug");
 const cardLayer = el<HTMLDivElement>("card-layer");
 const modeEl = el<HTMLSpanElement>("mode");
 const modeBtn = el<HTMLButtonElement>("btn-mode");
+const challengeBtn = el<HTMLButtonElement>("btn-challenge");
 const sandboxPanel = el<HTMLElement>("sandbox-panel");
 const sandboxClock = el<HTMLSpanElement>("sandbox-clock");
 const windSlider = el<HTMLInputElement>("wind-slider");
@@ -55,10 +66,21 @@ const wwbBtn = el<HTMLButtonElement>("btn-wwb");
 const sandboxResetBtn = el<HTMLButtonElement>("btn-sandbox-reset");
 const sandboxHint = el<HTMLDivElement>("sandbox-hint");
 const sandboxIntensity = el<HTMLDivElement>("sandbox-intensity");
+const challengePanel = el<HTMLElement>("challenge-panel");
+const challengeStageLabel = el<HTMLSpanElement>("challenge-stage-label");
+const challengeProgressBar = el<HTMLElement>("challenge-progress-bar");
+const challengeTitle = el<HTMLElement>("challenge-title");
+const challengeDesc = el<HTMLElement>("challenge-desc");
+const challengeChoices = el<HTMLDivElement>("challenge-choices");
+const challengeResult = el<HTMLDivElement>("challenge-result");
+const challengeGrade = el<HTMLDivElement>("challenge-grade");
+const challengeFailTitle = el<HTMLDivElement>("challenge-fail-title");
+const challengeFailBody = el<HTMLParagraphElement>("challenge-fail-body");
+const challengeRetryBtn = el<HTMLButtonElement>("btn-challenge-retry");
 
 const MONTH_RATE = 0.8; // 月/秒
 
-type Mode = "demo" | "sandbox";
+type Mode = "demo" | "sandbox" | "challenge";
 type DiscoveryId = (typeof CONTENT.discoveries)[number]["id"];
 
 interface T8Stats {
@@ -115,6 +137,7 @@ let discovered = 0;
 let judged = false;
 let showObserved = true;
 let mode: Mode = "demo";
+let challengeSession: ChallengeSession = createChallengeSession();
 let sandboxState: ModelState = sandboxStart.state;
 let sandboxPoints: MonthPoint[] = sandboxStart.points;
 let sandboxSmoothed: MonthPoint[] = smooth3(sandboxPoints);
@@ -287,18 +310,81 @@ function stepSandbox(wind: number, source: "slider" | "wwb"): void {
   triggerSandboxDiscoveries(previousT, next.t);
 }
 
+function renderChallenge(): void {
+  const isResult = challengeSession.stage === "result";
+  challengeResult.classList.toggle("hidden", !isResult);
+  challengeChoices.classList.toggle("hidden", isResult);
+
+  if (isResult && challengeSession.result) {
+    const result = challengeSession.result;
+    challengeDesc.classList.add("hidden");
+    challengeStageLabel.textContent = "完成";
+    challengeProgressBar.style.width = "100%";
+    challengeTitle.textContent = "复刻结果";
+    challengeDesc.textContent = result.note;
+    challengeGrade.textContent = result.grade;
+    challengeGrade.style.color =
+      result.grade === "S" ? "#34d399" : result.grade === "A" ? "#fbbf24" : "#f87171";
+    const failCard = result.fail
+      ? CONTENT.failures.find((card) => card.id === result.fail)
+      : null;
+    challengeFailTitle.textContent =
+      failCard?.title ?? (result.grade === "S" ? "复刻成功" : "很接近了");
+    challengeFailBody.textContent = failCard?.body ?? result.note;
+    challengeRetryBtn.dataset.stage = result.retryStage;
+    challengeRetryBtn.textContent = "回到最近决策点";
+    return;
+  }
+
+  const stage = challengeSession.stage;
+  if (stage === "result") return;
+  const step = CHALLENGE_STEPS[stage];
+  challengeDesc.classList.remove("hidden");
+  challengeStageLabel.textContent = `${stageNumber(stage)} / 5`;
+  challengeProgressBar.style.width = `${(stageNumber(stage) / 5) * 100}%`;
+  challengeTitle.textContent = step.title;
+  challengeDesc.textContent = step.desc;
+  challengeChoices.replaceChildren();
+  for (const option of step.options) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "challenge-choice";
+    button.dataset.choice = option.value;
+    const label = document.createElement("b");
+    label.textContent = option.label;
+    const hint = document.createElement("small");
+    hint.textContent = option.hint;
+    button.append(label, hint);
+    button.addEventListener("click", () => {
+      challengeSession = chooseChallenge(challengeSession, option.value as ChallengeChoiceValue);
+      renderChallenge();
+    });
+    challengeChoices.appendChild(button);
+  }
+}
+
 function setMode(next: Mode): void {
+  const previous = mode;
   mode = next;
   const isSandbox = mode === "sandbox";
+  const isChallenge = mode === "challenge";
   sandboxPanel.classList.toggle("hidden", !isSandbox);
-  modeEl.textContent = isSandbox ? "沙盒模式" : "演示模式";
+  challengePanel.classList.toggle("hidden", !isChallenge);
+  modeEl.textContent = isChallenge ? "挑战模式" : isSandbox ? "沙盒模式" : "演示模式";
   modeBtn.textContent = isSandbox ? "演示" : "沙盒";
+  challengeBtn.textContent = isChallenge ? "退出挑战" : "挑战";
   if (isSandbox) {
     playing = false;
     playBtn.textContent = "▶ 播放";
     resultCard.classList.add("hidden");
     updateSandboxUI();
     updateSandboxHud();
+  } else if (isChallenge) {
+    if (previous !== "challenge") challengeSession = createChallengeSession();
+    playing = false;
+    playBtn.textContent = "▶ 播放";
+    resultCard.classList.add("hidden");
+    renderChallenge();
   } else {
     sandboxHint.textContent = "拖动信风，再推进一个月";
   }
@@ -358,6 +444,12 @@ speedBtn.addEventListener("click", () => {
 });
 cardBtn.addEventListener("click", collectCard);
 modeBtn.addEventListener("click", () => setMode(mode === "sandbox" ? "demo" : "sandbox"));
+challengeBtn.addEventListener("click", () => setMode(mode === "challenge" ? "demo" : "challenge"));
+challengeRetryBtn.addEventListener("click", () => {
+  const stage = challengeRetryBtn.dataset.stage as ChallengeStage | undefined;
+  challengeSession = retryChallenge(challengeSession, stage);
+  renderChallenge();
+});
 windSlider.addEventListener("input", () => {
   sandboxWind = Number(windSlider.value);
   windValue.textContent = formatWind(sandboxWind);
@@ -391,10 +483,11 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// 截图/演示用：支持 #m=12 跳到某个月、#paused 暂停、#sandbox 进入沙盒、#low/#high 强制画质
+// 截图/演示用：支持 #m=12 跳到某个月、#paused 暂停、#sandbox、#challenge、#low/#high
 function applyHash(): void {
   const params = new URLSearchParams(location.hash.replace(/^#/, ""));
-  if (params.has("sandbox")) setMode("sandbox");
+  if (params.has("challenge")) setMode("challenge");
+  else if (params.has("sandbox")) setMode("sandbox");
   else if (params.has("demo")) setMode("demo");
   if (params.has("low")) setQuality("low", "forced");
   else if (params.has("high")) setQuality("high", "forced");
@@ -464,7 +557,19 @@ function frame(ts: number): void {
   let state: { t: number; h: number; wind: number; time: number; quality: SceneQuality };
   let cursorValue: number;
   let label: string;
-  if (mode === "sandbox") {
+  if (mode === "challenge") {
+    const months = challengeSession.months;
+    const last = months && months.length > 0 ? months[months.length - 1] : null;
+    state = {
+      t: last?.t ?? SCENARIO_INIT.t,
+      h: last?.h ?? SCENARIO_INIT.h,
+      wind: last?.wind ?? 0,
+      time: ts / 1000,
+      quality,
+    };
+    cursorValue = months && months.length > 0 ? months.length - 1 : 0;
+    label = last?.label ?? monthLabel(0);
+  } else if (mode === "sandbox") {
     state = {
       t: sandboxState.t,
       h: sandboxState.h,
@@ -497,8 +602,16 @@ function frame(ts: number): void {
       sceneMs = sceneMs === 0 ? elapsed : sceneMs * 0.9 + elapsed * 0.1;
     }
     if (chartCtx) {
-      const chartPoints = mode === "sandbox" ? sandboxPoints : points;
-      const chartSmoothed = mode === "sandbox" ? sandboxSmoothed : smoothed;
+      const chartPoints =
+        mode === "sandbox" ? sandboxPoints : mode === "challenge" ? challengeSession.months ?? [] : points;
+      const chartSmoothed =
+        mode === "sandbox"
+          ? sandboxSmoothed
+          : mode === "challenge"
+            ? chartPoints.length > 0
+              ? smooth3(chartPoints)
+              : []
+            : smoothed;
       drawChart(chartCtx, chartView, chartPoints, cursorValue, {
         observed: OBSERVED_2026,
         smoothed: chartSmoothed,
@@ -515,7 +628,9 @@ function frame(ts: number): void {
   debugEl.textContent = [
     mode === "sandbox"
       ? `sandbox = ${sandboxPoints.length} 月  wwb = ${sandboxWwbCount}/3`
-      : `cursor = ${cursor}  partial = ${partial.toFixed(2)}`,
+      : mode === "challenge"
+        ? `challenge = ${challengeSession.stage}  ${challengeSession.result?.grade ?? ""}`
+        : `cursor = ${cursor}  partial = ${partial.toFixed(2)}`,
     `t = ${state.t.toFixed(2)}  h = ${state.h.toFixed(2)}  wind = ${state.wind.toFixed(2)}`,
     `mode = ${mode}  playing = ${playing}  speed = ${speed}×`,
     `fps = ${fps.toFixed(0)}  scene = ${sceneMs.toFixed(2)} ms  draws = ${draws}`,

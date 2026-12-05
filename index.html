@@ -47,6 +47,23 @@
         <div class="sandbox-intensity" id="sandbox-intensity"></div>
       </section>
 
+      <section class="challenge-panel hidden" id="challenge-panel" aria-label="复刻 2026 挑战">
+        <div class="challenge-head">
+          <span>复刻 2026</span>
+          <span class="challenge-stage" id="challenge-stage-label">1 / 5</span>
+        </div>
+        <div class="challenge-progress" aria-hidden="true"><i id="challenge-progress-bar"></i></div>
+        <h2 class="challenge-title" id="challenge-title">先给海盆攒暖水</h2>
+        <p class="challenge-desc" id="challenge-desc"></p>
+        <div class="challenge-choices" id="challenge-choices"></div>
+        <div class="challenge-result hidden" id="challenge-result">
+          <div class="challenge-grade" id="challenge-grade">S</div>
+          <div class="challenge-fail-title" id="challenge-fail-title"></div>
+          <p class="challenge-fail-body" id="challenge-fail-body"></p>
+          <button id="btn-challenge-retry" type="button">回到最近决策点</button>
+        </div>
+      </section>
+
       <aside class="right-panel">
         <div class="card">
           <div class="card-title">你的发现 <span id="discovery-count" class="count">0 / 4</span></div>
@@ -71,6 +88,7 @@
           <button id="btn-speed" type="button">1×</button>
           <button id="btn-card" type="button">发现卡示例</button>
           <button id="btn-mode" type="button">沙盒</button>
+          <button id="btn-challenge" type="button">挑战</button>
         </div>
         <canvas id="chart"></canvas>
         <div class="source">模型：recharge oscillator（概念模型，非预报） · 观测：NOAA CPC ONI（3 个月平均，至 2026-11） · 峰值：WMO / 国家气候中心 2026-12 3.3–3.5°C · 按 O 切换对比</div>
