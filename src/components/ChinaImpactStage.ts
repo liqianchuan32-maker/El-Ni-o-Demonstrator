@@ -269,7 +269,17 @@ export function mountChinaImpactStage(
     const t = Math.min(1, (ts - state.startedAt) / 900);
     state.progress = easeInOutCubic(t);
     paint();
-    if (t < 1) state.raf = requestAnimationFrame(loop);
+    if (t < 1) {
+      state.raf = requestAnimationFrame(loop);
+    } else {
+      // china-view 在 progress 停止变化后还要保持 220ms「运动档」，而本舞台的 rAF 到
+      // t=1 就停了；不补这一帧，省界（和 10m 海岸线）就永远停在运动档、看不见。
+      window.setTimeout(() => {
+        if (!state.shown) return;
+        state.progress = 1;
+        paint();
+      }, 340);
+    }
   };
 
   // 背景 inert：舞台打开期间把祖先链上的兄弟节点设为 inert（读屏器/键盘不落到背景）。

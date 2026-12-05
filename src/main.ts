@@ -96,7 +96,7 @@ const congratsKicker = el<HTMLParagraphElement>("congrats-kicker");
 const congratsTitle = el<HTMLHeadingElement>("congrats-title");
 const congratsDesc = el<HTMLParagraphElement>("congrats-desc");
 const congratsChinaBtn = el<HTMLButtonElement>("btn-congrats-china");
-const congratsCloseBtn = el<HTMLButtonElement>("btn-congrats-close");
+const congratsExitBtn = el<HTMLButtonElement>("btn-congrats-exit");
 
 const MONTH_RATE = 0.8; // 月/秒
 
@@ -454,6 +454,7 @@ function showCongrats(kind: "challenge" | "demo", grade?: "S" | "A"): void {
     congratsDesc.textContent =
       "2026 年秋季 Niño3.4 三个月平均 +2.73°C，超过 2015–16 的 +2.59°C；峰值预计 12 月见顶。看看它给中国带来了什么。";
   }
+  congratsExitBtn.classList.toggle("hidden", kind !== "challenge");
   congratsLayer.classList.remove("hidden");
   window.setTimeout(() => congratsChinaBtn.focus(), 30);
 }
@@ -792,16 +793,16 @@ congratsChinaBtn.addEventListener("click", () => {
   hideCongrats();
   openChinaStage(() => undefined);
 });
-congratsCloseBtn.addEventListener("click", hideCongrats);
-congratsLayer.addEventListener("click", (e) => {
-  if (e.target === congratsLayer) hideCongrats();
+// 挑战模式专用：退出挑战（回演示模式）并领取证书
+congratsExitBtn.addEventListener("click", () => {
+  hideCongrats();
+  setMode("demo");
+  void downloadCertificate();
 });
 
 document.addEventListener("keydown", (e) => {
-  if (e.key === "Escape" && !congratsLayer.classList.contains("hidden")) {
-    hideCongrats();
-    return;
-  }
+  // 成功弹窗打开时只能点按钮：屏蔽全局快捷键（Esc/空格等都不生效）
+  if (!congratsLayer.classList.contains("hidden")) return;
   if (e.key === " ") {
     e.preventDefault();
     togglePlay();

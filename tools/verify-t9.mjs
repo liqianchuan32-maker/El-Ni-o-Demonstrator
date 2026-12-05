@@ -155,6 +155,29 @@ try {
   check("S 路线显示查看中国影响入口", (await evaluate(`!document.getElementById("btn-challenge-china").classList.contains("hidden")`)) === true);
   check("挑战成功弹出恭喜窗", (await evaluate(`!document.getElementById("congrats-layer").classList.contains("hidden")`)) === true);
   check("恭喜窗标题含「史上最强」", (await evaluate(`document.getElementById("congrats-title").textContent`)).indexOf("史上最强") >= 0);
+  check("挑战恭喜窗显示「退出并领取证书」", (await evaluate(`!document.getElementById("btn-congrats-exit").classList.contains("hidden")`)) === true);
+  check("恭喜窗没有关闭按钮（阻塞式）", (await evaluate(`document.getElementById("btn-congrats-close") === null`)) === true);
+  await evaluate(`document.getElementById("congrats-layer").dispatchEvent(new MouseEvent("click", { bubbles: true }))`);
+  await delay(200);
+  check("点遮罩不会关闭恭喜窗", (await evaluate(`!document.getElementById("congrats-layer").classList.contains("hidden")`)) === true);
+  await evaluate(`document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }))`);
+  await delay(200);
+  check("Esc 不会关闭恭喜窗", (await evaluate(`!document.getElementById("congrats-layer").classList.contains("hidden")`)) === true);
+  await evaluate(`window.prompt = () => null`);
+  await evaluate(`document.getElementById("btn-congrats-exit").click()`);
+  await delay(500);
+  check("退出按钮收起恭喜窗", (await evaluate(`document.getElementById("congrats-layer").classList.contains("hidden")`)) === true);
+  check("退出后回到演示模式", (await evaluate(`document.getElementById("mode").textContent`)) === "演示模式");
+
+  // 退出流程之后重新载入挑战页，继续验证 CTA / 关闭回结果页 / 重试
+  await send("Page.navigate", { url: `${PAGE}?reset=${Date.now()}#challenge` });
+  await delay(1800);
+  for (const value of ["strong", "open", "fire", "onTime", "maintain"]) {
+    await evaluate(`document.querySelector('[data-choice="${value}"]')?.click()`);
+    await delay(160);
+  }
+  await delay(500);
+  check("重新载入后仍弹恭喜窗", (await evaluate(`!document.getElementById("congrats-layer").classList.contains("hidden")`)) === true);
   await evaluate(`document.getElementById("btn-congrats-china").click()`);
   await delay(1300);
   check("挑战模式可打开中国影响舞台", (await evaluate(`!!document.querySelector(".cis")`)) === true);
@@ -184,6 +207,32 @@ try {
   check("场景画布非空", sceneLit > 1000, `lit=${sceneLit}`);
   check("图表画布非空", chartLit > 20, `lit=${chartLit}`);
   check("页面无未捕获异常", exceptions.length === 0, exceptions.slice(0, 2).join(" | "));
+
+  // 演示模式自然播完的弹窗：只有一个「看看中国影响」按钮，没有退出按钮
+  await send("Page.navigate", { url: `${PAGE}?reset=${Date.now()}#demo` });
+  await delay(1800);
+  // 等演示自动播放真正推进（页面刚 reload 时首帧可能还没跑起来，太早点按钮会打空）
+  for (let i = 0; i < 20; i += 1) {
+    if ((await evaluate(`document.getElementById("month").textContent`)) !== "2025-10") break;
+    await delay(200);
+  }
+  if ((await evaluate(`document.getElementById("btn-play").textContent`)).includes("播放")) {
+    await evaluate(`document.getElementById("btn-play").click()`);
+  }
+  for (let i = 0; i < 6; i += 1) {
+    if ((await evaluate(`document.getElementById("btn-speed").textContent`)) === "4×") break;
+    await evaluate(`document.getElementById("btn-speed").click()`);
+    await delay(120);
+  }
+  let demoModal = false;
+  for (let i = 0; i < 25 && !demoModal; i += 1) {
+    await delay(400);
+    demoModal = await evaluate(`!document.getElementById("congrats-layer").classList.contains("hidden")`);
+  }
+  check("演示播完弹出恭喜窗", demoModal);
+  check("演示窗标题为「这就是史上最强」", (await evaluate(`document.getElementById("congrats-title").textContent`)).indexOf("这就是史上最强") >= 0);
+  check("演示窗隐藏「退出并领取证书」", (await evaluate(`document.getElementById("btn-congrats-exit").classList.contains("hidden")`)) === true);
+  check("演示窗显示「看看中国影响」", (await evaluate(`!document.getElementById("btn-congrats-china").classList.contains("hidden")`)) === true);
 
   const shot = await send("Page.captureScreenshot", { format: "png" });
   mkdirSync(join(ROOT, "output"), { recursive: true });

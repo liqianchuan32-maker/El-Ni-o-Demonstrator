@@ -125,7 +125,16 @@ try {
   const cyanBefore = await evaluate(cyanExpr);
   check("观测 ONI 线已绘制（青色像素 > 0）", cyanBefore > 50, `cyan=${cyanBefore}`);
 
-  // 3) O 键切换观测线
+  // 3) #m=14&paused 直接定位（该路径不弹恭喜窗，可以测 O 键）
+  await send("Page.navigate", { url: `${PAGE}?r=${Date.now()}#m=14&paused` });
+  await delay(1500);
+  const hashMonth = await monthAt();
+  const hashResult = await evaluate(`!document.getElementById("result-card").classList.contains("hidden")`);
+  const hashCyan = await evaluate(cyanExpr);
+  check("#m=14&paused 跳到末月并显示结果", hashMonth === "2026-12" && hashResult && hashCyan > 50,
+    `month=${hashMonth} result=${hashResult} cyan=${hashCyan}`);
+
+  // 4) O 键切换观测线
   await evaluate(`document.dispatchEvent(new KeyboardEvent("keydown", { key: "o", bubbles: true }))`);
   await delay(400);
   const cyanOff = await evaluate(cyanExpr);
@@ -135,23 +144,12 @@ try {
   const cyanOn = await evaluate(cyanExpr);
   check("再按 O 恢复观测线", cyanOn > 50, `cyan=${cyanOn}`);
 
-  // 4) 无异常（Runtime.exceptionThrown）
+  // 5) 无异常 + 截图（末月、无弹窗遮挡）
   check("页面无未捕获异常", exceptions.length === 0, exceptions.slice(0, 2).join(" | "));
-
-  // 5) 截图（末月 + 播放中）
   const shot = await send("Page.captureScreenshot", { format: "png" });
   mkdirSync(join(ROOT, "docs", "assets"), { recursive: true });
   writeFileSync(join(ROOT, "docs", "assets", "t7-oni.png"), Buffer.from(shot.data, "base64"));
   console.log("screenshot -> docs/assets/t7-oni.png");
-
-  // 6) #m=14&paused 直接定位
-  await send("Page.navigate", { url: PAGE + "#m=14&paused" });
-  await delay(1200);
-  const hashMonth = await monthAt();
-  const hashResult = await evaluate(`!document.getElementById("result-card").classList.contains("hidden")`);
-  const hashCyan = await evaluate(cyanExpr);
-  check("#m=14&paused 跳到末月并显示结果", hashMonth === "2026-12" && hashResult && hashCyan > 50,
-    `month=${hashMonth} result=${hashResult} cyan=${hashCyan}`);
 
   const failed = results.filter((r) => !r.ok);
   console.log(`\n${failed.length === 0 ? "ALL PASS" : `${failed.length} FAILED`}`);

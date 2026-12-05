@@ -986,3 +986,31 @@ body {
     font-size: 20px;
   }
 }
+
+/* 成功弹窗：挑战模式两个按钮、演示模式一个；不允许点遮罩/Esc 关闭 */
+.congrats-cta,
+.congrats-ghost {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+}
+.congrats-ghost {
+  padding: 12px 18px;
+  border-radius: 10px;
+  border: 1px solid rgba(120, 160, 220, 0.35);
+  background: rgba(15, 24, 46, 0.7);
+  color: #c7d5ea;
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+.congrats-ghost.hidden {
+  display: none;
+}
+.congrats-ghost:hover,
+.congrats-ghost:focus-visible {
+  border-color: rgba(255, 209, 102, 0.75);
+  color: #ffe6a3;
+  background: rgba(30, 42, 70, 0.85);
+  outline: none;
+}
