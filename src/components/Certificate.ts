@@ -93,7 +93,7 @@ export function drawCertificate(ctx: CanvasRenderingContext2D, opts: Certificate
   ctx.fillRect(0, 0, w, h);
   glow(ctx, 1010, 110, 520, "255, 122, 69", 0.14);
   glow(ctx, 140, 720, 480, "56, 189, 248", 0.1);
-  drawGlobe(ctx, 1036, 180, 88);
+  drawGlobe(ctx, 1036, 180, 92);
 
   ctx.strokeStyle = "rgba(255, 122, 69, 0.35)";
   ctx.lineWidth = 1.5;

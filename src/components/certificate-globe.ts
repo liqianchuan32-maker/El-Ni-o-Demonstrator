@@ -1,164 +1,161 @@
-// 证书右上角的地球：Natural Earth 50m 真实海岸线 + 30° 经纬网，正射投影到球面。
-// 数据由 tools/build-globe.py 生成（certificate-land.ts），运行时零外部请求。
+// 证书右上角地球：Natural Earth 50m 真实海岸线 + 球面着色（正射投影 + 逐像素光照/高光）。
+// 数据由 tools/build-globe.py 从 tools/_data/ne_50m_land.geojson 生成（certificate-land.ts），
+// 运行时零外部请求；陆地掩码与地球位图按半径缓存，二次绘制不再重算。
 import { WORLD_LAND } from "./certificate-land.ts";
 
-// 正射投影：z 轴指向观察者，中心 165°E / 6°N（太平洋视角）。
 const D2R = Math.PI / 180;
+const R2D = 180 / Math.PI;
 const GLOBE_LON = 165; // 太平洋视角，朝向观察者的半球以 165°E 为中心
 const GLOBE_LAT = 6;
+const MASK_W = 720;
+const MASK_H = 360;
+const SUPERSAMPLE = 2;
+const LIGHT = [-0.55, 0.6, 0.58]; // 观察者坐标系里的方向光（左上偏前）
 
-function toSphere(lon: number, lat: number): number[] {
-  const la = lat * D2R;
-  const lo = (lon - GLOBE_LON) * D2R;
-  const c = Math.cos(la);
+interface LandMask {
+  w: number;
+  h: number;
+  data: Uint8ClampedArray;
+}
+
+let landMask: LandMask | null = null;
+const earthCache = new Map<number, HTMLCanvasElement>();
+
+function makeCanvas(doc: Document, w: number, h: number): HTMLCanvasElement {
+  const canvas = doc.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  return canvas;
+}
+
+// 把真实海岸线栅格化成 720×360 等距圆柱掩码（白=陆地），只做一次。
+function getLandMask(doc: Document): LandMask {
+  if (landMask) return landMask;
+  const canvas = makeCanvas(doc, MASK_W, MASK_H);
+  const mctx = canvas.getContext("2d", { willReadFrequently: true })!;
+  mctx.fillStyle = "#fff";
+  for (const ring of WORLD_LAND) {
+    mctx.beginPath();
+    for (let i = 0; i < ring.length; i += 2) {
+      const x = ((ring[i] + 180) / 360) * MASK_W;
+      const y = ((90 - ring[i + 1]) / 180) * MASK_H;
+      if (i === 0) mctx.moveTo(x, y);
+      else mctx.lineTo(x, y);
+    }
+    mctx.closePath();
+    mctx.fill();
+  }
+  landMask = { w: MASK_W, h: MASK_H, data: mctx.getImageData(0, 0, MASK_W, MASK_H).data };
+  return landMask;
+}
+
+function mix(a: number[], b: number[], t: number): number[] {
+  return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+}
+
+// 近似生物带配色：赤道雨林绿 → 副热带棕 → 温带深绿 → 寒带灰 → 极地冰白。
+function landColor(lat: number): number[] {
+  const a = Math.abs(lat);
+  let c: number[];
+  if (a < 10) c = [86, 116, 86];
+  else if (a < 20) c = mix([86, 116, 86], [170, 152, 108], (a - 10) / 10);
+  else if (a < 32) c = mix([170, 152, 108], [150, 136, 104], (a - 20) / 12);
+  else if (a < 48) c = mix([150, 136, 104], [86, 112, 88], (a - 32) / 16);
+  else if (a < 60) c = mix([86, 112, 88], [96, 114, 106], (a - 48) / 12);
+  else if (a < 70) c = mix([96, 114, 106], [188, 202, 216], (a - 60) / 10);
+  else c = [205, 218, 232];
+  const gray = (c[0] + c[1] + c[2]) / 3; // 去饱和 22% 再压暗，配深色仪器风证书
+  return [(c[0] * 0.78 + gray * 0.22) * 0.92, (c[1] * 0.78 + gray * 0.22) * 0.92, (c[2] * 0.78 + gray * 0.22) * 0.92];
+}
+
+// 逐像素画地球：反解每个屏幕像素对应的经纬度，陆地取色，再叠光照/海水高光/大气边缘。
+function getEarthBitmap(doc: Document, r: number): HTMLCanvasElement {
+  const size = Math.round(r * 2 * SUPERSAMPLE);
+  const cached = earthCache.get(size);
+  if (cached) return cached;
+
+  const mask = getLandMask(doc);
+  const canvas = makeCanvas(doc, size, size);
+  const ectx = canvas.getContext("2d")!;
+  const image = ectx.createImageData(size, size);
+  const data = image.data;
+  const half = size / 2;
   const s0 = Math.sin(GLOBE_LAT * D2R);
   const c0 = Math.cos(GLOBE_LAT * D2R);
-  return [
-    c * Math.sin(lo),
-    c0 * Math.sin(la) - s0 * c * Math.cos(lo),
-    s0 * Math.sin(la) + c0 * c * Math.cos(lo),
-  ];
-}
 
-// 3D 半空间裁剪：只保留 z ≥ 0（正对观察者）的半球，返回投影后的像素坐标。
-function clippedRing(ring: number[], cx: number, cy: number, r: number): number[] {
-  const out: number[] = [];
-  const n = ring.length / 2;
-  let prev = toSphere(ring[0], ring[1]);
-  for (let i = 1; i <= n; i++) {
-    const k = (i % n) * 2;
-    const cur = toSphere(ring[k], ring[k + 1]);
-    const prevIn = prev[2] >= 0;
-    const curIn = cur[2] >= 0;
-    if (prevIn !== curIn) {
-      const t = prev[2] / (prev[2] - cur[2]);
-      out.push(cx + (prev[0] + (cur[0] - prev[0]) * t) * r, cy - (prev[1] + (cur[1] - prev[1]) * t) * r);
+  for (let py = 0; py < size; py++) {
+    const sy = (half - (py + 0.5)) / half;
+    for (let px = 0; px < size; px++) {
+      const sx = ((px + 0.5) - half) / half;
+      const rho2 = sx * sx + sy * sy;
+      if (rho2 > 1) continue;
+
+      const z = Math.sqrt(1 - rho2);
+      const sinLat = Math.max(-1, Math.min(1, c0 * sy + s0 * z));
+      const lat = Math.asin(sinLat) * R2D;
+      const lon = ((Math.atan2(sx, c0 * z - s0 * sy) * R2D + GLOBE_LON) % 360 + 360) % 360;
+      const u = (((lon + 180) / 360) * mask.w) | 0;
+      const v = Math.min(mask.h - 1, Math.max(0, (((90 - lat) / 180) * mask.h) | 0));
+      const land = mask.data[(v * mask.w + u) * 4 + 3] > 110;
+
+      const lam = Math.max(0, sx * LIGHT[0] + sy * LIGHT[1] + z * LIGHT[2]);
+      let base = land ? landColor(lat) : [10, 34, 58];
+      if (!land) base = mix(base, [16, 48, 78], lam * lam * 0.35);
+      const k = 0.6 + 0.48 * lam;
+      let rr = base[0] * k;
+      let gg = base[1] * k;
+      let bb = base[2] * k;
+      if (!land) {
+        const spec = lam ** 8 * 34; // 海面高光
+        rr += spec * 0.35;
+        gg += spec * 0.7;
+        bb += spec;
+      }
+      const rim = (1 - z) ** 4; // 球缘大气散射
+      rr += (105 - rr) * rim * 0.5;
+      gg += (170 - gg) * rim * 0.5;
+      bb += (230 - bb) * rim * 0.6;
+
+      const o = (py * size + px) * 4;
+      data[o] = Math.min(255, rr);
+      data[o + 1] = Math.min(255, gg);
+      data[o + 2] = Math.min(255, bb);
+      data[o + 3] = 255;
     }
-    if (curIn) out.push(cx + cur[0] * r, cy - cur[1] * r);
-    prev = cur;
   }
-  return out;
-}
 
-// Natural Earth 在 ±180° 把陆块切开，这条接缝不是海岸线，描边时跳过。
-function isSeam(a: number, b: number): boolean {
-  return Math.abs(Math.abs(a) - 180) < 0.11 && Math.abs(Math.abs(b) - 180) < 0.11;
+  ectx.putImageData(image, 0, 0);
+  earthCache.set(size, canvas);
+  return canvas;
 }
 
 export function drawGlobe(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: number): void {
-  // 大气光晕
-  const halo = ctx.createRadialGradient(cx, cy, r * 0.92, cx, cy, r + 18);
-  halo.addColorStop(0, "rgba(56, 160, 235, 0)");
-  halo.addColorStop(0.5, "rgba(72, 170, 240, 0.16)");
-  halo.addColorStop(1, "rgba(56, 160, 235, 0)");
+  const doc = ctx.canvas.ownerDocument;
+  if (!doc) return;
+  const earth = getEarthBitmap(doc, r);
+
+  // 外层大气光晕
+  const halo = ctx.createRadialGradient(cx, cy, r - 2, cx, cy, r + 18);
+  halo.addColorStop(0, "rgba(120, 185, 240, 0.32)");
+  halo.addColorStop(0.35, "rgba(90, 160, 225, 0.12)");
+  halo.addColorStop(1, "rgba(80, 150, 220, 0)");
   ctx.fillStyle = halo;
   ctx.beginPath();
   ctx.arc(cx, cy, r + 18, 0, Math.PI * 2);
   ctx.fill();
 
+  // 地球本体（圆形裁剪）
   ctx.save();
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.clip();
-
-  // 海洋：左上受光的深蓝球面
-  const ocean = ctx.createRadialGradient(cx - r * 0.34, cy - r * 0.4, r * 0.05, cx, cy, r * 1.02);
-  ocean.addColorStop(0, "#1b3f6b");
-  ocean.addColorStop(0.55, "#0d2242");
-  ocean.addColorStop(1, "#050c18");
-  ctx.fillStyle = ocean;
-  ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
-
-  // 经纬网：真实 30° 网格
-  ctx.strokeStyle = "rgba(96, 146, 210, 0.17)";
-  ctx.lineWidth = 0.8;
-  ctx.beginPath();
-  for (let lon = -180; lon < 180; lon += 30) {
-    const pts: number[][] = [];
-    for (let lat = -90; lat <= 90; lat += 4) pts.push([lon, lat]);
-    gridPath(ctx, pts, cx, cy, r);
-  }
-  for (let lat = -60; lat <= 60; lat += 30) {
-    const pts: number[][] = [];
-    for (let lon = -180; lon <= 180; lon += 4) pts.push([lon, lat]);
-    gridPath(ctx, pts, cx, cy, r);
-  }
-  ctx.stroke();
-
-  // 陆地：填充所有可见环，海岸线单独描边（不描球缘弦线）
-  ctx.beginPath();
-  for (const ring of WORLD_LAND) {
-    const pts = clippedRing(ring, cx, cy, r);
-    if (pts.length < 6) continue;
-    ctx.moveTo(pts[0], pts[1]);
-    for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i], pts[i + 1]);
-    ctx.closePath();
-  }
-  const land = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
-  land.addColorStop(0, "rgba(84, 118, 162, 0.92)");
-  land.addColorStop(1, "rgba(38, 68, 106, 0.92)");
-  ctx.fillStyle = land;
-  ctx.fill();
-
-  ctx.strokeStyle = "rgba(156, 200, 252, 0.55)";
-  ctx.lineWidth = 0.9;
-  ctx.beginPath();
-  for (const ring of WORLD_LAND) {
-    const n = ring.length / 2;
-    let started = false;
-    let plon = 0;
-    for (let i = 0; i <= n; i++) {
-      const lon = ring[(i % n) * 2];
-      const p = toSphere(lon, ring[(i % n) * 2 + 1]);
-      if (p[2] < 0) {
-        started = false;
-        continue;
-      }
-      const x = cx + p[0] * r;
-      const y = cy - p[1] * r;
-      if (started && !isSeam(plon, lon)) ctx.lineTo(x, y);
-      else ctx.moveTo(x, y);
-      started = true;
-      plon = lon;
-    }
-  }
-  ctx.stroke();
-
-  // 球面光照与边缘暗角
-  const shade = ctx.createRadialGradient(cx - r * 0.4, cy - r * 0.45, r * 0.05, cx, cy, r * 1.16);
-  shade.addColorStop(0, "rgba(190, 225, 255, 0.1)");
-  shade.addColorStop(0.45, "rgba(120, 170, 230, 0)");
-  shade.addColorStop(0.76, "rgba(2, 8, 18, 0.2)");
-  shade.addColorStop(1, "rgba(2, 6, 14, 0.62)");
-  ctx.fillStyle = shade;
-  ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+  ctx.drawImage(earth, cx - r, cy - r, r * 2, r * 2);
   ctx.restore();
 
-  // 球缘：左上冷光、右下暖光，呼应证书配色
-  ctx.strokeStyle = "rgba(150, 205, 255, 0.35)";
-  ctx.lineWidth = 1.2;
+  // 球缘一圈冷光
+  ctx.strokeStyle = "rgba(150, 205, 245, 0.35)";
+  ctx.lineWidth = 1;
   ctx.beginPath();
-  ctx.arc(cx, cy, r - 0.6, -Math.PI * 0.78, -Math.PI * 0.32);
-  ctx.stroke();
-  ctx.strokeStyle = "rgba(255, 132, 80, 0.4)";
-  ctx.beginPath();
-  ctx.arc(cx, cy, r - 0.6, Math.PI * 0.12, Math.PI * 0.38);
+  ctx.arc(cx, cy, r - 0.5, 0, Math.PI * 2);
   ctx.stroke();
 }
-
-function gridPath(ctx: CanvasRenderingContext2D, pts: number[][], cx: number, cy: number, r: number): void {
-  let started = false;
-  for (const [lon, lat] of pts) {
-    const p = toSphere(lon, lat);
-    if (p[2] < 0) {
-      started = false;
-      continue;
-    }
-    const x = cx + p[0] * r;
-    const y = cy - p[1] * r;
-    if (started) ctx.lineTo(x, y);
-    else ctx.moveTo(x, y);
-    started = true;
-  }
-}
-
