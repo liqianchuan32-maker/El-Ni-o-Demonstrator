@@ -58,4 +58,4 @@ npm run verify:t8      # T8 沙盒与自适应画质回归（需要本机 Edge�
 
 - 李（M2：发现卡片 / 证书组件 + 中国影响卡）
 - 尹（M1：数据 / 文案模块）
-- AI 协作：DeepSeek（设计 / 集成 / 测试）+ Gemini（素材 / 交叉验证）
+- AI 协作：DeepSeek（设计 / 集成 / 测试）+ Gemini（素材 / 交叉验证）+MiniMax（交叉验证）
