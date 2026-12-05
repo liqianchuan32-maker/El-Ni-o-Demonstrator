@@ -1,7 +1,8 @@
-import { DEMO_WIND, SCENARIO_INIT, simulate, type MonthPoint } from "./core/model.ts";
+import { DEMO_WIND, SCENARIO_INIT, simulate, smooth3, type MonthPoint } from "./core/model.ts";
 import { judgeRun } from "./core/challenge.ts";
 import { drawScene, type Viewport } from "./scene/pacific.ts";
 import { drawChart } from "./ui/chart.ts";
+import { OBSERVED_2026, RECORD_HIGH } from "./data/oni.ts";
 import { CONTENT } from "./data/content.ts";
 import { mountDiscoveryCard } from "./components/DiscoveryCard.ts";
 
@@ -35,6 +36,7 @@ const cardLayer = el<HTMLDivElement>("card-layer");
 const MONTH_RATE = 0.8; // 月/秒
 
 const points: MonthPoint[] = simulate(DEMO_WIND.length, (i) => DEMO_WIND[i] ?? 0, SCENARIO_INIT);
+const smoothed = smooth3(points);
 
 let cursor = 0;
 let partial = 0;
@@ -44,6 +46,7 @@ let lastTs = 0;
 let discovered = 0;
 let judged = false;
 let cardMounted = false;
+let showObserved = true;
 
 let sceneCtx: CanvasRenderingContext2D | null = null;
 let chartCtx: CanvasRenderingContext2D | null = null;
@@ -156,6 +159,8 @@ document.addEventListener("keydown", (e) => {
     const jump = [0, 6, 9, 12, 14][Number(e.key) - 1];
     cursor = jump;
     partial = 0;
+  } else if (e.key.toLowerCase() === "o") {
+    showObserved = !showObserved;
   } else if (e.key.toLowerCase() === "d") {
     debugEl.classList.toggle("hidden");
   }
@@ -210,7 +215,14 @@ function frame(ts: number): void {
   };
 
   if (sceneCtx) drawScene(sceneCtx, sceneView, state);
-  if (chartCtx) drawChart(chartCtx, chartView, points, cursor + partial);
+  if (chartCtx) {
+    drawChart(chartCtx, chartView, points, cursor + partial, {
+      observed: OBSERVED_2026,
+      smoothed,
+      record: RECORD_HIGH,
+      showObserved,
+    });
+  }
 
   updateHud(state.t, state.wind, cur.label);
   debugEl.textContent = [

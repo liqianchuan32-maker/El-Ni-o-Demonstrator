@@ -1,4 +1,4 @@
-// T0 验收测试：M1–M4（docs/03 §3 T0；docs/02 §5.5）
+// 验收测试：M1–M5（docs/03 §3 T0；docs/02 §5.5；M5 = T7 真实数据对比）
 // 运行：node test/model.test.ts   （Node 24 原生跑 .ts，无需编译）
 import assert from "node:assert/strict";
 import {
@@ -8,8 +8,10 @@ import {
   indexAt,
   peakOf,
   simulate,
+  smooth3,
 } from "../src/core/model.ts";
 import { judgeRun } from "../src/core/challenge.ts";
+import { OBSERVED_2026, RECORD_HIGH } from "../src/data/oni.ts";
 
 function check(name: string, fn: () => void): void {
   fn();
@@ -59,5 +61,24 @@ check("M4 复刻 2026（S 档）", () => {
   assert.equal(r.grade, "S", `判定应为 S（实际 ${r.grade} ${r.fail ?? ""}）`);
 });
 
+// M5：模拟与 NOAA ONI 真实观测对比（T7）
+// 口径：ONI 是 3 个月滑动平均，模拟给的是单月指数；比较用 smooth3 之后的曲线。
+// 验收：①发展期（2026-04 起）平均绝对差 ≤ 0.4°C；②峰值月份一致；③模拟峰值超过 1950–2025 记录。
+check("M5 与 NOAA ONI 对比", () => {
+  const pts = simulate(DEMO_WIND.length, (i) => DEMO_WIND[i] ?? 0, SCENARIO_INIT);
+  const sm = smooth3(pts);
+  const resid = OBSERVED_2026.filter((o) => o.monthIndex >= 6).map((o) =>
+    Math.abs(sm[o.monthIndex].t - o.value),
+  );
+  const meanAbs = resid.reduce((a, b) => a + b, 0) / resid.length;
+  assert.ok(meanAbs <= 0.4, `发展期平均绝对差 ${meanAbs.toFixed(2)} 应 ≤ 0.4（ONI 3 个月平均 vs 模拟 3 个月平均）`);
+
+  const observedPeakIdx = OBSERVED_2026.reduce((best, o) => (o.value > best.value ? o : best), OBSERVED_2026[0]);
+  assert.equal(observedPeakIdx.monthIndex, 12, "观测窗口内峰值应落在窗口未端（SON 2026）");
+  const peak = peakOf(pts);
+  assert.equal(peak.label, "2026-12", `模拟峰值应落在 2026-12（实际 ${peak.label}）`);
+  assert.ok(peak.value > RECORD_HIGH.value, `模拟峰值 ${peak.value.toFixed(2)} 应超过 1950–2025 最高 ${RECORD_HIGH.value}`);
+});
+
 console.log("\n模型参数：", DEFAULT_PARAMS);
-console.log("全部通过：M1–M4 ✓");
+console.log("全部通过：M1–M5 ✓");

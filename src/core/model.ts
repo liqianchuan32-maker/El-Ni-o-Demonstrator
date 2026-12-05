@@ -117,3 +117,15 @@ export function peakOf(points: MonthPoint[]): { value: number; label: string; i:
   }
   return best;
 }
+
+/**
+ * 3 个月滑动平均（居中窗口），用于与 NOAA ONI 的三个月平均口径对比。
+ * 端点用可用的邻居复制，避免边界归零。
+ */
+export function smooth3(points: MonthPoint[]): MonthPoint[] {
+  return points.map((p, i) => {
+    const a = points[Math.max(0, i - 1)].t;
+    const c = points[Math.min(points.length - 1, i + 1)].t;
+    return { ...p, t: (a + p.t + c) / 3 };
+  });
+}

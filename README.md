@@ -17,8 +17,11 @@
 - [x] 任务板与接口约定 v0.1（待两人确认，[docs/03-任务板与接口约定.md](docs/03-任务板与接口约定.md)）
 - [x] T0 技术验证 + T1 骨架：M1–M4 测试通过、单文件构建、场景截图（[docs/04-T0技术验证记录.md](docs/04-T0技术验证记录.md)）
 - [x] T8 前置：真实海岸线底图（Natural Earth 50m）+ 海流粒子 / 阵风动画 / 暖舌羽化 / 海面纹理（见 [docs/04 §八、§九](docs/04-T0技术验证记录.md)，截图 [docs/assets/preview-wwb.png](docs/assets/preview-wwb.png)）
+- [x] T7 真实数据对比：NOAA CPC ONI 接入，模拟三线（单月 / 3 个月平均 / 观测）同图 + 历史最高参考线；M1–M5 测试全过（[docs/04 §十](docs/04-T0技术验证记录.md)，截图 [docs/assets/t7-oni.png](docs/assets/t7-oni.png)）
 - [x] M2 组件脚手架：`preview/discovery-card.html` 独立预览页 + CSS 骨架；T4 的 Gemini prompt 在 [docs/prompts/T4-发现卡片组件-Gemini.md](docs/prompts/T4-发现卡片组件-Gemini.md)
-- [ ] M1 数据模块（尹）/ M2 视觉组件（李）——接口已留好，src/data/content.ts 与 src/components/DiscoveryCard.ts 可直接开工
+- [ ] M1 数据模块（尹）：src/data/content.ts 待填
+- [ ] T4 发现卡片组件（李）：组件已由 Gemini 交付到工作区，待集成验证后提交
+- [ ] T5 证书 / T8 沙盒 / T9 挑战状态机 / T10 四幕串联
 - [ ] 制作过程文档 / 2 分钟演示视频 / 在线演示部署
 
 ## 目录（规划）
