@@ -496,6 +496,16 @@ function trapDialogFocus(dialog: HTMLElement, event: KeyboardEvent): void {
   items[next].focus();
 }
 
+// 销毁中国影响舞台后，按当前仍打开的对话层重设背景 inert。
+// 舞台的 setBackgroundInert(false) 会把它记录过的所有兄弟节点 removeAttribute("inert")，
+// 而开场/结尾/恭喜屏设的那批 inert 正好落在同一批 #app 子节点上，会被一并清掉。
+function destroyChinaStage(): void {
+  if (!chinaStage) return;
+  chinaStage.destroy();
+  chinaStage = null;
+  setDialogBackgroundInert(openDialogLayer());
+}
+
 // ---------- 屏幕淡入淡出 + 过渡卡（2026-12-05 · 第二轮） ----------
 let bridgeTimer = 0;
 let curtainTimer = 0;
@@ -663,8 +673,7 @@ function replayFromEnding(): void {
 
 function openChinaStage(onClose: () => void): void {
   hideCongrats();
-  chinaStage?.destroy();
-  chinaStage = null;
+  destroyChinaStage();
   try {
     chinaStage = mountChinaImpactStage(cardLayer, {
       impacts: CONTENT.impacts,
@@ -673,7 +682,11 @@ function openChinaStage(onClose: () => void): void {
         chinaStage = null;
         onClose();
         // 等结尾屏淡入盖住舞台后再销毁，避免“舞台瞬间消失”的生硬感
-        window.setTimeout(() => stage?.destroy(), 320);
+        window.setTimeout(() => {
+          stage?.destroy();
+          // 舞台 destroy 会清掉它记录的那批 inert；按当前仍打开的对话层重设一次。
+          setDialogBackgroundInert(openDialogLayer());
+        }, 320);
       },
     });
     chinaStage.show();
@@ -685,10 +698,7 @@ function openChinaStage(onClose: () => void): void {
 
 
 function startStoryAct(act: StoryAct): void {
-  if (act !== 4 && chinaStage) {
-    chinaStage.destroy();
-    chinaStage = null;
-  }
+  if (act !== 4) destroyChinaStage();
   storyAct = act;
   if (act === 1) {
     storyChallenge = createChallengeSession();
@@ -854,10 +864,7 @@ function setMode(next: Mode): void {
   hideEnding();
   if (isDemo) demoCongratsShown = false;
   if (isChallenge) challengeCongratsShown = false;
-  if (!isStory && chinaStage) {
-    chinaStage.destroy();
-    chinaStage = null;
-  }
+  if (!isStory) destroyChinaStage();
   sandboxPanel.classList.toggle("hidden", !isSandbox);
   challengePanel.classList.toggle("hidden", !isChallenge);
   storyPanel.classList.toggle("hidden", !isStory);
@@ -982,6 +989,8 @@ congratsChinaBtn.addEventListener("click", () => {
 congratsExitBtn.addEventListener("click", () => {
   hideCongrats();
   setMode("demo");
+  // 退出并领证书后，演示回到起点并自动播放，避免停在挑战期间冻结的旧帧
+  reset();
   void downloadCertificate();
 });
 introStartBtn.addEventListener("click", startDemoFromIntro);
@@ -1002,9 +1011,11 @@ document.addEventListener("keydown", (e) => {
     if (e.key === "Tab") e.preventDefault();
     return;
   }
-  // 中国影响舞台打开时：键盘全部交给舞台组件，避免时间轴/全局快捷键穿透。
-  if (document.querySelector(".cis")) {
-    if (e.key === "Tab") e.preventDefault();
+  // 中国影响舞台打开时：其余按键交给舞台组件，避免时间轴/全局快捷键穿透；
+  // Tab 必须在舞台内循环（区域按钮 / 卡片 / 关闭按钮都要可达），不能只 preventDefault。
+  const stageLayer = document.querySelector<HTMLElement>(".cis");
+  if (stageLayer) {
+    if (e.key === "Tab") trapDialogFocus(stageLayer, e);
     return;
   }
   if (e.key === " ") {

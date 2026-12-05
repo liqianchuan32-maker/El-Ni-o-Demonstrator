@@ -15,7 +15,9 @@
     "verify:render": "node tools/verify-render.mjs",
     "verify:t8": "node tools/verify-t8.mjs",
     "verify:t9": "node tools/verify-t9.mjs",
-    "verify:t10": "node tools/verify-t10.mjs"
+    "verify:t10": "node tools/verify-t10.mjs",
+    "verify:t11": "node tools/verify-t11.mjs",
+    "verify:a11y": "node tools/verify-a11y.mjs"
   },
   "devDependencies": {
     "typescript": "^5.7.2",

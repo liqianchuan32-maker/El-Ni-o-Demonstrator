@@ -39,7 +39,9 @@
 - [x] T6c 中国影响舞台（地图 + 卡片联动）——已合并测试（docs/04 §十八）
 - [x] T9 挑战状态机：5 步决策、S/A/F1–F5 全部可达、失败回到最近决策点；成功（S/A 无失败）弹**阻塞式**恭喜窗（挑战模式：看看中国影响 / 退出并领取证书；演示模式：仅看看中国影响），一键查看中国影响舞台（[docs/04 §二十](docs/04-T0技术验证记录.md)，截图 [docs/assets/t9-challenge.jpg](docs/assets/t9-challenge.jpg)）
 - [x] T10 四幕主线：第一幕跷跷板 → 第二幕复刻挑战 → 成功（S，或 A 无失败）后进入真实档案 → T6c 中国影响舞台 → 发现卡/证书收尾；失败无分支（[docs/04 §二十一](docs/04-T0技术验证记录.md)，截图 [docs/assets/t10-story.jpg](docs/assets/t10-story.jpg)）。**2026-12-05 晚起顶部「主线」入口移除，保留 `#story` 内部预览；正常体验走成功弹窗直达中国影响（docs/04 §二十二）**
-- [ ] 制作过程文档 / 2 分钟演示视频 / 在线演示部署
+- [x] T11 集成联调：端到端冒烟 42 项全绿（`npm run verify:t11`），覆盖开场→演示→恭喜窗→中国影响→结尾、挑战 F1/重试/S/退出领证书、重载态挑战、证书下载（[docs/04 §二十六](docs/04-T0技术验证记录.md)）
+- [x] 在线演示部署：GitHub Pages 已发布（`docs/index.html`，330.42 kB 单文件）：https://liqianchuan32-maker.github.io/El-Ni-o-Demonstrator/
+- [ ] 制作过程文档 / 2 分钟演示视频
 
 ## 目录（规划）
 
@@ -60,6 +62,8 @@ npm run verify:render  # T7 真浏览器渲染冒烟测试（需要本机 Edge�
 npm run verify:t8      # T8 沙盒与自适应画质回归（需要本机 Edge）
 npm run verify:t9      # T9 挑战 UI 回归（需要本机 Edge）
 npm run verify:t10     # T10 四幕主线与成功门槛回归（需要本机 Edge）
+npm run verify:t11     # T11 端到端集成冒烟（42 项，需要本机 Edge）
+npm run verify:a11y    # 键盘可达性/焦点回归（22 项，需要本机 Edge）
 ```
 
 ## 科学与数据边界
