@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>T6b 预览 · 中国视角场景</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0a1024;
+        --panel: #0d1730;
+        --line: #1c2b45;
+        --line-strong: #2b3d63;
+        --text: #cfe0ff;
+        --muted: #7e93b5;
+        --accent: #f2c06a;
+        --accent-soft: #ffe8aa;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Microsoft YaHei", "PingFang SC", system-ui, -apple-system, "Segoe UI", sans-serif;
+      }
+      header.bar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px 24px;
+        padding: 12px 20px;
+        border-bottom: 1px solid var(--line);
+        background: linear-gradient(180deg, #0d1730 0%, #0a1024 100%);
+      }
+      .brand h1 {
+        margin: 0 0 4px;
+        font-size: 16px;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+      }
+      .brand p {
+        margin: 0;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 10px;
+        font-size: 13px;
+      }
+      .slider {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: var(--muted);
+      }
+      .slider input[type="range"] {
+        width: 180px;
+        accent-color: var(--accent);
+      }
+      .slider output {
+        width: 42px;
+        text-align: right;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        color: var(--accent-soft);
+      }
+      button {
+        appearance: none;
+        border: 1px solid var(--line-strong);
+        background: #152238;
+        color: var(--text);
+        border-radius: 8px;
+        padding: 0 12px;
+        min-height: 34px;
+        font: inherit;
+        font-size: 13px;
+        cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+      }
+      button:hover {
+        background: #1c2e4d;
+        border-color: #3b5580;
+      }
+      button:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+      button.active,
+      button[aria-pressed="true"] {
+        background: linear-gradient(180deg, #3a2d12, #2a2110);
+        border-color: var(--accent);
+        color: var(--accent-soft);
+        box-shadow: inset 0 0 0 1px rgba(242, 192, 106, 0.22);
+      }
+      button.ghost {
+        background: transparent;
+      }
+      .regions {
+        display: flex;
+        gap: 6px;
+      }
+      .divider {
+        width: 1px;
+        height: 24px;
+        background: #22334f;
+      }
+      .state,
+      .fps {
+        font-size: 12px;
+        color: var(--muted);
+        white-space: nowrap;
+      }
+      .fps {
+        font-variant-numeric: tabular-nums;
+        min-width: 44px;
+      }
+      main#stage {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        background: #050a14;
+      }
+      canvas#scene {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      .hint,
+      .code {
+        position: absolute;
+        z-index: 2;
+        border-radius: 10px;
+        background: rgba(8, 14, 26, 0.84);
+        border: 1px solid rgba(70, 108, 170, 0.35);
+        backdrop-filter: blur(4px);
+      }
+      .hint {
+        top: 16px;
+        left: 16px;
+        max-width: 320px;
+        padding: 10px 12px;
+        font-size: 12px;
+        line-height: 1.65;
+        color: #9db3d4;
+        pointer-events: none;
+      }
+      .hint p {
+        margin: 0 0 5px;
+      }
+      .hint p:last-child {
+        margin-bottom: 0;
+      }
+      .hint strong {
+        color: var(--accent-soft);
+        font-weight: 600;
+      }
+      .hint code {
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 11px;
+        color: #ffd88a;
+      }
+      .code {
+        right: 16px;
+        bottom: 16px;
+        width: min(430px, 46vw);
+        padding: 12px 14px;
+        border-color: rgba(255, 196, 116, 0.35);
+        font-size: 12px;
+      }
+      .code-title {
+        margin: 0 0 8px;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        color: #ffd88a;
+      }
+      .code pre {
+        margin: 0;
+        overflow: auto;
+        white-space: pre-wrap;
+        word-break: break-word;
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 11.5px;
+        line-height: 1.7;
+        color: #bfd4ee;
+      }
+      @media (max-width: 980px) {
+        .hint {
+          display: none;
+        }
+        .code {
+          width: calc(100% - 32px);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="bar">
+      <div class="brand">
+        <h1>T6b 预览 · 中国视角场景</h1>
+        <p>同一 canvas：0% 太平洋全景（100–290°E / 48°S–48°N）→ 100% 中国视角（73–135°E / 18–54°N）</p>
+      </div>
+      <div class="controls">
+        <label class="slider">
+          <span>推近进度</span>
+          <input id="progress" type="range" min="0" max="100" step="1" value="0" />
+          <output id="progress-value">0%</output>
+        </label>
+        <button id="zoom-in" type="button">推近</button>
+        <button id="zoom-out" type="button">拉远</button>
+        <span class="divider" aria-hidden="true"></span>
+        <div class="regions" role="group" aria-label="区域高亮">
+          <button type="button" data-region="中国中东部">中国中东部</button>
+          <button type="button" data-region="中国南方">中国南方</button>
+          <button type="button" data-region="中国大部">中国大部</button>
+          <button type="button" data-region="中国东部">中国东部</button>
+        </div>
+        <button id="clear-region" type="button" class="ghost">清除高亮</button>
+        <span id="state" class="state">progress 0% · 无高亮</span>
+        <span id="fps" class="fps">-- fps</span>
+      </div>
+    </header>
+    <main id="stage">
+      <canvas id="scene"></canvas>
+      <div class="hint">
+        <p><strong>玩法</strong></p>
+        <p>拖动滑块看视口线性插值；「推近 / 拉远」是 1s easeInOutCubic 动画；区域按钮切换金色 bbox 高亮（对应 <code>src/data/content.ts</code> 中 impacts 的 region）。</p>
+        <p>定点截图：<code>preview/china-view.html#p=1&amp;region=中国南方</code></p>
+      </div>
+      <aside class="code">
+        <p class="code-title">如何接进主流程（T10「中国影响」一幕）</p>
+        <pre><code>const view = createChinaView(mainCanvas);
+view.resize(cssW, cssH, dpr);
+view.highlightRegion(card.region); // 中国中东部 / 中国南方 / 中国大部 / 中国东部
+view.draw(easedProgress);          // 0.9s easeInOutCubic，0 → 1
+// 取消聚焦时：view.clearHighlight();</code></pre>
+      </aside>
+    </main>
+    <script type="module" src="./china-view-preview.ts"></script>
+  </body>
+</html>
