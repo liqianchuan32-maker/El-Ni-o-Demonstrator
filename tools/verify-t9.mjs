@@ -183,7 +183,9 @@ try {
   check("挑战模式可打开中国影响舞台", (await evaluate(`!!document.querySelector(".cis")`)) === true);
   await evaluate(`document.querySelector(".cis-close")?.click()`);
   await delay(700);
-  check("关闭舞台回到挑战结果页", (await evaluate(`!document.querySelector(".cis") && document.getElementById("challenge-grade").textContent === "S"`)) === true);
+  check("关闭舞台后出现结尾屏", (await evaluate(`!document.getElementById("outro-screen").classList.contains("hidden")`)) === true);
+  check("结尾屏标题为「最强，不该成为每年的新闻」", (await evaluate(`document.getElementById("outro-title").textContent`)).includes("最强"));
+  check("挑战结尾屏主按钮为「再挑战一次」", (await evaluate(`document.getElementById("btn-outro-challenge").textContent`)) === "再挑战一次");
   check("关闭舞台后恭喜窗已收起", (await evaluate(`document.getElementById("congrats-layer").classList.contains("hidden")`)) === true);
 
   await evaluate(`document.getElementById("btn-challenge-retry").click()`);
@@ -238,6 +240,19 @@ try {
   mkdirSync(join(ROOT, "output"), { recursive: true });
   writeFileSync(join(ROOT, "output", "t9-challenge.png"), Buffer.from(shot.data, "base64"));
   console.log("screenshot -> output/t9-challenge.png");
+
+  // 演示看完中国影响 → 结尾屏 → 跳挑战
+  await evaluate(`document.getElementById("btn-congrats-china").click()`);
+  await delay(1400);
+  check("演示模式可打开中国影响舞台", (await evaluate(`!!document.querySelector(".cis")`)) === true);
+  await evaluate(`document.querySelector(".cis-close")?.click()`);
+  await delay(700);
+  check("演示看完中国影响后出现结尾屏", (await evaluate(`!document.getElementById("outro-screen").classList.contains("hidden")`)) === true);
+  check("演示结尾屏主按钮为「去挑战：自己造一次」", (await evaluate(`document.getElementById("btn-outro-challenge").textContent`)) === "去挑战：自己造一次");
+  await evaluate(`document.getElementById("btn-outro-challenge").click()`);
+  await delay(800);
+  check("结尾屏可跳到挑战模式", (await evaluate(`document.getElementById("mode").textContent`)) === "挑战模式");
+  check("跳到挑战后回到 1 / 5", (await evaluate(`document.getElementById("challenge-stage-label").textContent`)) === "1 / 5");
 
   const failed = results.filter((result) => !result.ok);
   console.log(`\n${failed.length === 0 ? "ALL PASS" : `${failed.length} FAILED`}`);

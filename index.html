@@ -6,7 +6,7 @@
     <title>太平洋的跷跷板 · 厄尔尼诺互动实验</title>
     <meta name="description" content="一个 5 分钟就能玩懂的厄尔尼诺科学原型：拨动信风，看 2026 年最强厄尔尼诺如何被正反馈推出来。" />
   </head>
-  <body>
+  <body class="preboot">
     <div id="app">
       <canvas id="scene"></canvas>
       <div class="vignette"></div>
@@ -104,11 +104,67 @@
           <button id="btn-challenge" type="button">挑战</button>
         </div>
         <canvas id="chart"></canvas>
-        <div class="source">模型：recharge oscillator（概念模型，非预报） · 观测：NOAA CPC ONI（3 个月平均，至 2026-11） · 峰值：WMO / 国家气候中心 2026-12 3.3–3.5°C · 按 O 切换对比</div>
+        <div class="source">模型：recharge oscillator（概念模型，非预报） · 观测：NOAA CPC ONI（3 个月平均，至 2026-11） · 峰值：国家气候中心 2026-12 预测 3.3–3.5°C · WMO 通报 1950 年以来最强 · 按 O 切换对比</div>
       </footer>
 
       <div class="debug hidden" id="debug"></div>
       <div class="card-layer" id="card-layer"></div>
+
+      <div class="screen-layer hidden" id="intro-screen" role="dialog" aria-modal="true" aria-labelledby="intro-title">
+        <div class="screen-inner intro-inner">
+          <p class="screen-brand">太平洋的跷跷板 <span class="screen-brand-sub">EL NIÑO DEMONSTRATOR</span></p>
+          <p class="screen-kicker">2026 年 12 月 · 赤道太平洋</p>
+          <div class="news-card">
+            <span class="news-tag">最近新闻</span>
+            <p class="news-quote">“这是 1950 年有记录以来最强的一次。”</p>
+            <p class="news-src">——世界气象组织（WMO），2026-12-03 通报</p>
+          </div>
+          <h1 class="screen-title" id="intro-title">今年冬天，为什么有点怪？</h1>
+          <p class="screen-lede">
+            新闻里说的“它”，是一团横在赤道太平洋上的暖水：10 月指数冲到 <b>+3.34°C</b>，12 月还在峰值期。
+            它不在中国近海，却在改写我们的冬天、南方的雨，和明年的汛期。
+          </p>
+          <p class="screen-next">接下来两分钟，把这盘跷跷板拨给你看。</p>
+          <div class="screen-actions">
+            <button class="screen-primary" id="btn-intro-start" type="button">▶ 开始演示 · 约 2 分钟</button>
+            <button class="screen-ghost" id="btn-intro-challenge" type="button">直接进入挑战</button>
+          </div>
+          <p class="screen-hint">演示自动播放；挑战由你在关键节点做决定</p>
+          <p class="screen-foot">数据：WMO 2026-12-03 通报 · 国家气候中心 2026-12-02 · NOAA CPC ONI（至 2026-11） · 内容标注：自动演化 / 手动操作 / 教学模拟</p>
+        </div>
+      </div>
+
+      <div class="bridge-layer hidden" id="bridge-layer" aria-hidden="true">
+        <div class="bridge-inner">
+          <p class="bridge-kicker" id="bridge-kicker">闪回 · 12 个月前</p>
+          <p class="bridge-title" id="bridge-title">2025 年 10 月 · 赤道太平洋</p>
+          <p class="bridge-sub" id="bridge-sub">演示自动播放 · 约 2 分钟</p>
+        </div>
+      </div>
+
+      <div class="screen-layer hidden" id="outro-screen" role="dialog" aria-modal="true" aria-labelledby="outro-title">
+        <div class="screen-inner outro-inner">
+          <p class="screen-kicker">尾声 · 2026</p>
+          <h1 class="screen-title outro-title" id="outro-title">最强，不该成为每年的新闻。</h1>
+          <p class="outro-block">
+            海温会摆回去。按国家气候中心的预测，这次事件预计在 2027 年春夏季逐步消退。但海洋已经吸收了全球变暖约
+            90% 的余热——底子更暖，下一次会更难对付。
+          </p>
+          <p class="outro-block">它不是海那边的新闻。你家今年的冬天、南方的雨雪、明年的汛期，都在它的后半程里。</p>
+          <blockquote class="outro-call">
+            它的周期我们改不了，但可以决定它到来时，我们有多了解、有多准备。关注官方预报，把今天这两分钟讲给身边的人听——下一次“史上最强”出现时，希望我们不是第一次听说。
+          </blockquote>
+          <div class="screen-actions outro-actions">
+            <button class="screen-primary" id="btn-outro-challenge" type="button">去挑战：自己造一次</button>
+            <button class="screen-ghost" id="btn-outro-replay" type="button">再看一遍</button>
+            <button class="screen-ghost" id="btn-outro-cert" type="button">领取我的探索证书</button>
+          </div>
+          <p class="outro-note">
+            厄尔尼诺是自然振荡，不是气候变化的直接产物；但变暖的海洋，正在放大它的影响。模型为教学简化，非预报。
+          </p>
+          <p class="screen-foot">数据：WMO 2026-12-03 通报 · 国家气候中心 2026-12-02 · NOAA CPC ONI（至 2026-11）· 海洋吸热：IPCC AR6</p>
+        </div>
+      </div>
 
       <div class="congrats-layer hidden" id="congrats-layer">
         <div class="congrats" role="dialog" aria-modal="true" aria-labelledby="congrats-title" aria-describedby="congrats-desc">
@@ -120,6 +176,8 @@
         </div>
       </div>
     </div>
+
+    <div class="curtain hidden" id="curtain" aria-hidden="true"></div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

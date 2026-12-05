@@ -41,7 +41,7 @@ export function judgeRun(input: JudgeInput): JudgeResult {
     return { grade: "A", fail: "F3", note: "爆发太晚，错过了 2026 年的窗口。" };
   }
   if (dec >= 3.2 && dec <= 3.5 && Math.abs(oct - 3.34) <= 0.15) {
-    return { grade: "S", fail: null, note: "复刻成功：10 月 +3.3°C、12 月见顶，和 2026 的实测对上了。" };
+    return { grade: "S", fail: null, note: "复刻成功：10 月 +3.34°C、12 月见顶，和 2026 的实测对上了。" };
   }
   return { grade: "A", fail: null, note: "很接近了，再调一下力度或时机。" };
 }

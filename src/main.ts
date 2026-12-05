@@ -97,6 +97,17 @@ const congratsTitle = el<HTMLHeadingElement>("congrats-title");
 const congratsDesc = el<HTMLParagraphElement>("congrats-desc");
 const congratsChinaBtn = el<HTMLButtonElement>("btn-congrats-china");
 const congratsExitBtn = el<HTMLButtonElement>("btn-congrats-exit");
+const introLayer = el<HTMLDivElement>("intro-screen");
+const introStartBtn = el<HTMLButtonElement>("btn-intro-start");
+const introChallengeBtn = el<HTMLButtonElement>("btn-intro-challenge");
+const outroLayer = el<HTMLDivElement>("outro-screen");
+const outroChallengeBtn = el<HTMLButtonElement>("btn-outro-challenge");
+const outroReplayBtn = el<HTMLButtonElement>("btn-outro-replay");
+const outroCertBtn = el<HTMLButtonElement>("btn-outro-cert");
+const bridgeLayer = el<HTMLDivElement>("bridge-layer");
+const bridgeKicker = el<HTMLParagraphElement>("bridge-kicker");
+const bridgeTitle = el<HTMLParagraphElement>("bridge-title");
+const bridgeSub = el<HTMLParagraphElement>("bridge-sub");
 
 const MONTH_RATE = 0.8; // 月/秒
 
@@ -433,6 +444,103 @@ function todayISODate(): string {
 
 function hideCongrats(): void {
   congratsLayer.classList.add("hidden");
+  setDialogBackgroundInert(openDialogLayer());
+}
+
+// ---------- 全屏对话层键盘可达性（2026-12-05 · 三修）：背景 inert + Tab 焦点陷阱 ----------
+const FOCUSABLE_SELECTOR =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+let dialogBackgroundInerted: Array<{ node: HTMLElement; had: boolean }> = [];
+
+// 把当前打开的全屏层之外的 #app 子节点设为 inert（记录原状态，关闭时恢复），
+// 这样 Tab / Enter / 鼠标都无法落到背景按钮上。
+function setDialogBackgroundInert(dialog: HTMLElement | null): void {
+  for (const { node, had } of dialogBackgroundInerted) {
+    if (!had) node.removeAttribute("inert");
+  }
+  dialogBackgroundInerted = [];
+  const parent = dialog?.parentElement;
+  if (!dialog || !parent) return;
+  for (const sibling of Array.from(parent.children)) {
+    if (!(sibling instanceof HTMLElement) || sibling === dialog) continue;
+    dialogBackgroundInerted.push({ node: sibling, had: sibling.hasAttribute("inert") });
+    sibling.setAttribute("inert", "");
+  }
+}
+
+function openDialogLayer(): HTMLElement | null {
+  if (!congratsLayer.classList.contains("hidden")) return congratsLayer;
+  if (!introLayer.classList.contains("hidden")) return introLayer;
+  if (!outroLayer.classList.contains("hidden")) return outroLayer;
+  return null;
+}
+
+function focusableWithin(root: HTMLElement): HTMLElement[] {
+  return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+    (node) => node.getClientRects().length > 0 && !node.closest("[inert]"),
+  );
+}
+
+function trapDialogFocus(dialog: HTMLElement, event: KeyboardEvent): void {
+  const items = focusableWithin(dialog);
+  if (items.length === 0) {
+    event.preventDefault();
+    return;
+  }
+  event.preventDefault();
+  const active = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  const current = active ? items.indexOf(active) : -1;
+  const delta = event.shiftKey ? -1 : 1;
+  const next =
+    current < 0 ? (event.shiftKey ? items.length - 1 : 0) : (current + delta + items.length) % items.length;
+  items[next].focus();
+}
+
+// ---------- 屏幕淡入淡出 + 过渡卡（2026-12-05 · 第二轮） ----------
+let bridgeTimer = 0;
+let curtainTimer = 0;
+
+function fadeOutScreen(layer: HTMLElement, done?: () => void): void {
+  if (layer.classList.contains("hidden")) {
+    done?.();
+    return;
+  }
+  layer.classList.add("leaving");
+  window.setTimeout(() => {
+    layer.classList.add("hidden");
+    layer.classList.remove("leaving");
+    done?.();
+  }, 260);
+}
+
+function showBridge(kicker: string, title: string, sub: string): void {
+  bridgeKicker.textContent = kicker;
+  bridgeTitle.textContent = title;
+  bridgeSub.textContent = sub;
+  window.clearTimeout(bridgeTimer);
+  bridgeLayer.classList.remove("hidden", "leaving");
+  window.setTimeout(() => bridgeLayer.classList.add("leaving"), 900);
+  bridgeTimer = window.setTimeout(() => {
+    bridgeLayer.classList.add("hidden");
+    bridgeLayer.classList.remove("leaving");
+  }, 1340);
+}
+
+// 开屏黑场：先纯黑一帧，再由幕布整体淡出，露出开场屏（避免开场屏“跳脸”）
+function startCurtain(): void {
+  const curtain = document.getElementById("curtain");
+  if (!curtain) return;
+  window.clearTimeout(curtainTimer);
+  curtain.classList.remove("hidden", "fade-out");
+  // 强制刷新一次样式，确保从 opacity:1 开始过渡。
+  void curtain.offsetWidth;
+  window.setTimeout(() => {
+    curtain.classList.add("fade-out");
+    curtainTimer = window.setTimeout(() => {
+      curtain.classList.add("hidden");
+      curtain.classList.remove("fade-out");
+    }, 1000);
+  }, 240);
 }
 
 function showCongrats(kind: "challenge" | "demo", grade?: "S" | "A"): void {
@@ -446,16 +554,17 @@ function showCongrats(kind: "challenge" | "demo", grade?: "S" | "A"): void {
     } else {
       congratsTitle.textContent = "恭喜你，你已经造就了史上最强的厄尔尼诺。";
       congratsDesc.textContent =
-        "Niño 3.4 达到 +3.5°C、12 月见顶，1950 年有记录以来最强。接下来看看它给中国带来了什么。";
+        "峰值 3.3–3.5°C，12 月见顶，1950 年有记录以来最强。接下来看看它给中国带来了什么。";
     }
   } else {
     congratsKicker.textContent = "2026 · 演示完成";
     congratsTitle.textContent = "这就是史上最强的厄尔尼诺。";
     congratsDesc.textContent =
-      "2026 年秋季 Niño3.4 三个月平均 +2.73°C，超过 2015–16 的 +2.59°C；峰值预计 12 月见顶。看看它给中国带来了什么。";
+      "2026 年秋季 Niño 3.4 三个月平均 +2.73°C，超过 2015–16 的 +2.59°C；峰值 3.3–3.5°C，12 月见顶。看看它给中国带来了什么。";
   }
   congratsExitBtn.classList.toggle("hidden", kind !== "challenge");
   congratsLayer.classList.remove("hidden");
+  setDialogBackgroundInert(congratsLayer);
   window.setTimeout(() => congratsChinaBtn.focus(), 30);
 }
 
@@ -478,6 +587,80 @@ async function downloadCertificate(): Promise<void> {
   }
 }
 
+// ---------- 开场 / 结尾全屏屏（2026-12-05） ----------
+function showIntro(): void {
+  hideCongrats();
+  playing = false;
+  playBtn.textContent = "▶ 播放";
+  introLayer.classList.remove("hidden", "leaving");
+  setDialogBackgroundInert(introLayer);
+  startCurtain();
+  window.setTimeout(() => introStartBtn.focus(), 30);
+}
+
+function hideIntro(done?: () => void): void {
+  fadeOutScreen(introLayer, () => {
+    setDialogBackgroundInert(openDialogLayer());
+    done?.();
+  });
+}
+
+function startDemoFromIntro(): void {
+  showBridge("闪回 · 12 个月前", "2025 年 10 月 · 赤道太平洋", "演示自动播放 · 约 2 分钟");
+  hideIntro(() => {
+    setMode("demo");
+    reset();
+  });
+}
+
+function startChallengeFromIntro(): void {
+  hideIntro(() => setMode("challenge"));
+}
+
+function hideEnding(done?: () => void): void {
+  fadeOutScreen(outroLayer, () => {
+    setDialogBackgroundInert(openDialogLayer());
+    done?.();
+  });
+}
+
+function showEnding(kind: "demo" | "challenge"): void {
+  hideCongrats();
+  playing = false;
+  playBtn.textContent = "▶ 播放";
+  outroChallengeBtn.textContent = kind === "challenge" ? "再挑战一次" : "去挑战：自己造一次";
+  outroReplayBtn.textContent = kind === "challenge" ? "回到演示" : "再看一遍";
+  outroLayer.classList.remove("hidden", "leaving");
+  setDialogBackgroundInert(outroLayer);
+  window.setTimeout(() => outroChallengeBtn.focus(), 30);
+  // 从中国影响舞台返回时，舞台会在 320ms 后才销毁、解除它加的 inert；
+  // 那时主动把焦点补回结尾屏，避免焦点掉到 BODY。
+  window.setTimeout(() => {
+    if (outroLayer.classList.contains("hidden")) return;
+    if (!outroLayer.contains(document.activeElement)) outroChallengeBtn.focus();
+  }, 460);
+}
+
+function startChallengeFromEnding(): void {
+  hideEnding(() => {
+    if (mode === "challenge") {
+      challengeSession = createChallengeSession();
+      challengeCongratsShown = false;
+      renderChallenge();
+      return;
+    }
+    setMode("challenge");
+  });
+}
+
+function replayFromEnding(): void {
+  hideEnding(() => {
+    if (mode !== "demo") setMode("demo");
+    reset();
+    showBridge("回到起点", "2025 年 10 月 · 赤道太平洋", "演示自动播放 · 约 2 分钟");
+  });
+}
+
 function openChinaStage(onClose: () => void): void {
   hideCongrats();
   chinaStage?.destroy();
@@ -488,8 +671,9 @@ function openChinaStage(onClose: () => void): void {
       onClose: () => {
         const stage = chinaStage;
         chinaStage = null;
-        stage?.destroy();
         onClose();
+        // 等结尾屏淡入盖住舞台后再销毁，避免“舞台瞬间消失”的生硬感
+        window.setTimeout(() => stage?.destroy(), 320);
       },
     });
     chinaStage.show();
@@ -667,6 +851,7 @@ function setMode(next: Mode): void {
   const isDemo = mode === "demo";
   const isStory = mode === "story";
   hideCongrats();
+  hideEnding();
   if (isDemo) demoCongratsShown = false;
   if (isChallenge) challengeCongratsShown = false;
   if (!isStory && chinaStage) {
@@ -772,7 +957,7 @@ cardBtn.addEventListener("click", collectCard);
 modeBtn.addEventListener("click", () => setMode(mode === "sandbox" ? "demo" : "sandbox"));
 challengeBtn.addEventListener("click", () => setMode(mode === "challenge" ? "demo" : "challenge"));
 challengeChinaBtn.addEventListener("click", () => {
-  openChinaStage(() => renderChallenge());
+  openChinaStage(() => showEnding("challenge"));
 });
 
 challengeRetryBtn.addEventListener("click", () => {
@@ -791,7 +976,7 @@ sandboxResetBtn.addEventListener("click", resetSandbox);
 
 congratsChinaBtn.addEventListener("click", () => {
   hideCongrats();
-  openChinaStage(() => undefined);
+  openChinaStage(() => showEnding(mode === "challenge" ? "challenge" : "demo"));
 });
 // 挑战模式专用：退出挑战（回演示模式）并领取证书
 congratsExitBtn.addEventListener("click", () => {
@@ -799,10 +984,29 @@ congratsExitBtn.addEventListener("click", () => {
   setMode("demo");
   void downloadCertificate();
 });
+introStartBtn.addEventListener("click", startDemoFromIntro);
+introChallengeBtn.addEventListener("click", startChallengeFromIntro);
+outroChallengeBtn.addEventListener("click", startChallengeFromEnding);
+outroReplayBtn.addEventListener("click", replayFromEnding);
+outroCertBtn.addEventListener("click", () => void downloadCertificate());
 
 document.addEventListener("keydown", (e) => {
-  // 成功弹窗打开时只能点按钮：屏蔽全局快捷键（Esc/空格等都不生效）
-  if (!congratsLayer.classList.contains("hidden")) return;
+  // 全屏对话层（开场/结尾/恭喜窗）：Tab 只在层内环绕，其余按键不触发背景快捷键；
+  // 背景已 inert，Enter 不会误触到后面的按钮。
+  const dialog = openDialogLayer();
+  if (dialog) {
+    if (e.key === "Tab") trapDialogFocus(dialog, e);
+    return;
+  }
+  if (!bridgeLayer.classList.contains("hidden")) {
+    if (e.key === "Tab") e.preventDefault();
+    return;
+  }
+  // 中国影响舞台打开时：键盘全部交给舞台组件，避免时间轴/全局快捷键穿透。
+  if (document.querySelector(".cis")) {
+    if (e.key === "Tab") e.preventDefault();
+    return;
+  }
   if (e.key === " ") {
     e.preventDefault();
     togglePlay();
@@ -835,6 +1039,17 @@ function applyHash(): void {
   else if (params.has("demo")) setMode("demo");
   if (params.has("low")) setQuality("low", "forced");
   else if (params.has("high")) setQuality("high", "forced");
+  if (params.has("ending")) {
+    if (mode === "demo") {
+      cursor = points.length - 1;
+      partial = 0;
+      playing = false;
+      playBtn.textContent = "▶ 播放";
+      showResult();
+    }
+    showEnding(mode === "challenge" ? "challenge" : "demo");
+    return;
+  }
   const raw = params.get("m");
   if (raw === null || mode !== "demo") return;
   const target = Number(raw);
@@ -1034,6 +1249,11 @@ function frame(ts: number): void {
 
 setMode("demo");
 applyHash();
+// 首次进入（URL 无 hash）时先显示开场屏；带 hash 的截图/验证入口直接跳过
+const bootHash = new URLSearchParams(location.hash.replace(/^#/, "")).toString();
+if (bootHash === "") showIntro();
+// 首帧直接显示开场屏（或带 hash 的截图入口直接显示主界面），避免先闪一下主界面
+document.body.classList.remove("preboot");
 fitAll();
 requestAnimationFrame((ts) => {
   lastTs = ts;

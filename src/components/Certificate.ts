@@ -144,7 +144,7 @@ export function drawCertificate(ctx: CanvasRenderingContext2D, opts: Certificate
   ctx.moveTo(72, 714);
   ctx.lineTo(w - 72, 714);
   ctx.stroke();
-  text(ctx, "数据来源：NOAA CPC ONI（3 个月滑动平均）· WMO / 国家气候中心 2026-12（3.3–3.5°C）", 72, 738, sans(11), MUTED);
+  text(ctx, "数据来源：NOAA CPC ONI（3 个月滑动平均）· 国家气候中心 2026-12 预测峰值 3.3–3.5°C · WMO 通报 1950 年以来最强", 72, 738, sans(11), MUTED);
   text(ctx, "模型：recharge oscillator 概念模型，非预报；本证书由互动实验生成，仅供科普。", 72, 760, sans(11), MUTED);
   text(ctx, `${picks.length} / 4 项发现`, w - 72, 738, mono(12), GOLD, "right");
   text(ctx, "PACIFIC SEESAW · 2026", w - 72, 760, mono(11), MUTED, "right");

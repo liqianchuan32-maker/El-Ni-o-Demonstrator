@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>开场屏 · 文案预览</title>
+<style>
+  :root {
+    --bg: #050a18;
+    --panel: #0e1730;
+    --line: #1e2b4d;
+    --text: #e6eef8;
+    --muted: #8b9bb8;
+    --gold: #ffd166;
+    --warm: #ff7a45;
+    --cool: #38bdf8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  .stage {
+    position: relative;
+    width: 1600px;
+    height: 900px;
+    overflow: hidden;
+    background: #060b1a;
+  }
+  .bg {
+    position: absolute;
+    inset: -30px;
+    width: calc(100% + 60px);
+    height: calc(100% + 60px);
+    object-fit: cover;
+    filter: blur(3px) brightness(0.42) saturate(0.85);
+    transform: scale(1.02);
+  }
+  .tint {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 90% 80% at 18% 45%, rgba(5, 10, 24, 0.32), transparent 60%),
+      linear-gradient(100deg, rgba(5, 10, 24, 0.94) 0%, rgba(5, 10, 24, 0.78) 38%, rgba(5, 10, 24, 0.35) 70%, rgba(5, 10, 24, 0.55) 100%);
+  }
+  .grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(120, 160, 220, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(120, 160, 220, 0.05) 1px, transparent 1px);
+    background-size: 80px 80px;
+    mask-image: radial-gradient(ellipse at 60% 50%, rgba(0, 0, 0, 0.6), transparent 75%);
+  }
+  .topbar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 34px 64px;
+    z-index: 3;
+  }
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+    background: var(--warm);
+    box-shadow: 0 0 14px rgba(255, 122, 69, 0.8);
+    align-self: center;
+  }
+  .brand .en {
+    font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+    font-size: 11px;
+    letter-spacing: 2.4px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .stamp {
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 2px;
+  }
+  .stamp b {
+    color: var(--text);
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+  .hero {
+    position: absolute;
+    left: 104px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 720px;
+    z-index: 3;
+  }
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 26px;
+  }
+  .kicker::before {
+    content: "";
+    width: 34px;
+    height: 1px;
+    background: var(--gold);
+    opacity: 0.75;
+  }
+  .news {
+    position: relative;
+    padding: 20px 26px 20px 30px;
+    background: linear-gradient(90deg, rgba(255, 209, 102, 0.09), rgba(255, 209, 102, 0.02) 65%, transparent);
+    border-left: 2px solid var(--gold);
+    margin-bottom: 40px;
+  }
+  .news .tag {
+    display: inline-block;
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--gold);
+    border: 1px solid rgba(255, 209, 102, 0.45);
+    padding: 3px 9px;
+    border-radius: 2px;
+    margin-bottom: 14px;
+  }
+  .news .quote {
+    margin: 0 0 10px;
+    font-size: 23px;
+    line-height: 1.65;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    color: #f4f7fd;
+  }
+  .news .quote mark {
+    background: none;
+    color: var(--gold);
+  }
+  .news .src {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+  }
+  h1 {
+    margin: 0 0 24px;
+    font-size: 56px;
+    line-height: 1.18;
+    letter-spacing: 2px;
+    font-weight: 800;
+  }
+  h1 em {
+    font-style: normal;
+    color: var(--gold);
+  }
+  .lede {
+    margin: 0 0 22px;
+    font-size: 17px;
+    line-height: 1.95;
+    color: #b9c6da;
+    letter-spacing: 0.3px;
+    max-width: 660px;
+  }
+  .lede b { color: var(--cool); font-weight: 700; }
+  .lede .warm { color: var(--warm); }
+  .next {
+    margin: 0 0 38px;
+    font-size: 16px;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+  }
+  .next::before {
+    content: "—";
+    color: var(--gold);
+    margin-right: 10px;
+  }
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  button {
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    border-radius: 4px;
+    padding: 16px 30px;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  button:hover { transform: translateY(-1px); }
+  .primary {
+    border: none;
+    background: var(--gold);
+    color: #101522;
+    box-shadow: 0 10px 34px rgba(255, 209, 102, 0.18);
+  }
+  .primary:hover { box-shadow: 0 12px 40px rgba(255, 209, 102, 0.3); }
+  .ghost {
+    background: transparent;
+    border: 1px solid rgba(255, 209, 102, 0.45);
+    color: var(--gold);
+  }
+  .ghost:hover { background: rgba(255, 209, 102, 0.08); }
+  .hint {
+    margin: 18px 0 0;
+    font-size: 12.5px;
+    color: #6f7f9a;
+    letter-spacing: 0.5px;
+  }
+  footer {
+    position: absolute;
+    left: 64px;
+    right: 64px;
+    bottom: 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    color: #64748b;
+    letter-spacing: 0.4px;
+    z-index: 3;
+  }
+  .foot-right {
+    font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+    letter-spacing: 2px;
+    color: #55627a;
+  }
+  .watermark {
+    position: absolute;
+    right: 26px;
+    bottom: 84px;
+    writing-mode: vertical-rl;
+    font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: rgba(139, 155, 184, 0.5);
+    z-index: 3;
+  }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <img class="bg" src="../docs/assets/copy-review/main.png" alt="">
+    <div class="tint"></div>
+    <div class="grid"></div>
+
+    <div class="topbar">
+      <div class="brand">
+        <span class="dot"></span>
+        太平洋的跷跷板
+        <span class="en">EL NIÑO DEMONSTRATOR</span>
+      </div>
+      <div class="stamp">2026 年 12 月 · <b>赤道太平洋</b></div>
+    </div>
+
+    <main class="hero">
+      <div class="kicker">最近新闻</div>
+
+      <div class="news">
+        <span class="tag">WMO 通报</span>
+        <p class="quote">“这是 1950 年有记录以来<mark>最强</mark>的一次。”</p>
+        <p class="src">——世界气象组织（WMO），2026-12-03 通报</p>
+      </div>
+
+      <h1>今年冬天，<em>为什么有点怪？</em></h1>
+
+      <p class="lede">
+        新闻里说的“它”，是一团横在赤道太平洋上的暖水：10 月指数冲到 <b>+3.34°C</b>，12 月还在峰值期。它不在中国近海，却在改写我们的冬天、南方的雨，和明年的汛期。
+      </p>
+
+      <p class="next">接下来两分钟，把这盘跷跷板拨给你看。</p>
+
+      <div class="actions">
+        <button class="primary">▶ 开始演示 · 约 2 分钟</button>
+        <button class="ghost">直接进入挑战</button>
+      </div>
+      <p class="hint">演示自动播放；挑战由你在关键节点做决定</p>
+    </main>
+
+    <footer>
+      <span>数据：WMO 2026-12-03 通报 · 国家气候中心 2026-12-02 · NOAA CPC ONI（至 2026-11）</span>
+      <span class="foot-right">PACIFIC SEESAW · 2026</span>
+    </footer>
+
+    <div class="watermark">文案预览 · 草案</div>
+  </div>
+</body>
+</html>

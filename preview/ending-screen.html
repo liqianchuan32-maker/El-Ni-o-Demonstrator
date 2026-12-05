@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>结尾屏 · 文案预览</title>
+<style>
+  :root {
+    --bg: #050a18;
+    --text: #e6eef8;
+    --muted: #8b9bb8;
+    --gold: #ffd166;
+    --warm: #ff7a45;
+    --cool: #38bdf8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+  .stage {
+    position: relative;
+    width: 1600px;
+    height: 900px;
+    overflow: hidden;
+    background: #060b1a;
+  }
+  .bg {
+    position: absolute;
+    inset: -24px;
+    width: calc(100% + 48px);
+    height: calc(100% + 48px);
+    object-fit: cover;
+    filter: brightness(0.34) saturate(0.8) blur(2px);
+  }
+  .tint {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 90% at 22% 50%, rgba(5, 10, 24, 0.24), transparent 55%),
+      linear-gradient(105deg, rgba(5, 10, 24, 0.95) 0%, rgba(5, 10, 24, 0.82) 42%, rgba(5, 10, 24, 0.55) 78%, rgba(5, 10, 24, 0.8) 100%);
+  }
+  .topbar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 34px 64px;
+    z-index: 3;
+  }
+  .brand {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .brand .dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+    background: var(--warm);
+    box-shadow: 0 0 14px rgba(255, 122, 69, 0.8);
+    align-self: center;
+  }
+  .brand .en {
+    font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+    font-size: 11px;
+    letter-spacing: 2.4px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .stamp {
+    font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: var(--muted);
+  }
+  .ending {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 1000px;
+    z-index: 3;
+    text-align: left;
+  }
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+    font-size: 12px;
+    letter-spacing: 4px;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 30px;
+  }
+  .kicker::before {
+    content: "";
+    width: 40px;
+    height: 1px;
+    background: var(--gold);
+    opacity: 0.75;
+  }
+  h1 {
+    margin: 0 0 34px;
+    font-size: 54px;
+    line-height: 1.28;
+    letter-spacing: 2px;
+    font-weight: 800;
+    max-width: 900px;
+  }
+  h1 em {
+    font-style: normal;
+    color: var(--gold);
+  }
+  .block {
+    max-width: 860px;
+    font-size: 17px;
+    line-height: 2.0;
+    color: #b9c6da;
+    letter-spacing: 0.3px;
+    margin: 0 0 18px;
+  }
+  .block b { color: #e8f2ff; font-weight: 700; }
+  .block .warm { color: var(--warm); font-weight: 700; }
+  .block .cool { color: var(--cool); font-weight: 700; }
+  .call {
+    position: relative;
+    margin: 30px 0 0;
+    padding: 22px 0 22px 28px;
+    border-left: 2px solid var(--gold);
+    background: linear-gradient(90deg, rgba(255, 209, 102, 0.07), transparent 70%);
+    font-size: 18px;
+    line-height: 1.95;
+    color: #e9eef7;
+    max-width: 880px;
+    letter-spacing: 0.3px;
+    font-weight: 500;
+  }
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 40px;
+  }
+  button {
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    border-radius: 4px;
+    padding: 15px 28px;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  button:hover { transform: translateY(-1px); }
+  .primary {
+    border: none;
+    background: var(--gold);
+    color: #101522;
+    box-shadow: 0 10px 34px rgba(255, 209, 102, 0.18);
+  }
+  .ghost {
+    background: transparent;
+    border: 1px solid rgba(255, 209, 102, 0.45);
+    color: var(--gold);
+  }
+  .ghost:hover { background: rgba(255, 209, 102, 0.08); }
+  .note {
+    margin-top: 30px;
+    font-size: 12.5px;
+    line-height: 1.85;
+    color: #6f7f9a;
+    letter-spacing: 0.4px;
+    max-width: 860px;
+  }
+  footer {
+    position: absolute;
+    left: 64px;
+    right: 64px;
+    bottom: 30px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    color: #64748b;
+    letter-spacing: 0.4px;
+    z-index: 3;
+  }
+  .foot-right {
+    font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+    letter-spacing: 2px;
+    color: #55627a;
+  }
+  .watermark {
+    position: absolute;
+    right: 26px;
+    bottom: 84px;
+    writing-mode: vertical-rl;
+    font-family: "SF Mono", "Cascadia Mono", Consolas, monospace;
+    font-size: 10px;
+    letter-spacing: 4px;
+    color: rgba(139, 155, 184, 0.5);
+    z-index: 3;
+  }
+</style>
+</head>
+<body>
+  <div class="stage">
+    <img class="bg" src="../docs/assets/copy-review/result.png" alt="">
+    <div class="tint"></div>
+
+    <div class="topbar">
+      <div class="brand">
+        <span class="dot"></span>
+        太平洋的跷跷板
+        <span class="en">EL NIÑO DEMONSTRATOR</span>
+      </div>
+      <div class="stamp">2026 · 尾声</div>
+    </div>
+
+    <main class="ending">
+      <div class="kicker">尾声 · 2026</div>
+
+      <h1>最强，<em>不该成为每年的新闻。</em></h1>
+
+      <p class="block">
+        海温会摆回去。按国家气候中心的预测，这次事件预计在 <b>2027 年春夏季逐步消退</b>。但海洋已经吸收了全球变暖约 90% 的多余热量——底子更暖，下一次会更难对付。
+      </p>
+
+      <p class="block">
+        它不是海那边的新闻。你家今年的冬天、南方的雨雪、明年的汛期，都在它的后半程里。
+      </p>
+
+      <p class="call">
+        它的周期我们改不了，但可以决定它到来时，我们有多了解、有多准备。关注官方预报，把今天这两分钟讲给身边的人听——下一次“史上最强”出现时，希望我们不是第一次听说。
+      </p>
+
+      <div class="actions">
+        <button class="primary">再看一遍</button>
+        <button class="ghost">领取我的探索证书</button>
+      </div>
+
+      <p class="note">
+        厄尔尼诺是自然振荡，不是气候变化的直接产物；但变暖的海洋，正在放大它的影响。模型为教学简化，非预报。
+      </p>
+    </main>
+
+    <footer>
+      <span>数据：WMO 2026-12-03 通报 · 国家气候中心 2026-12-02 · NOAA CPC ONI（至 2026-11）· 海洋吸热：IPCC AR6</span>
+      <span class="foot-right">PACIFIC SEESAW · 2026</span>
+    </footer>
+
+    <div class="watermark">文案预览 · 草案</div>
+  </div>
+</body>
+</html>

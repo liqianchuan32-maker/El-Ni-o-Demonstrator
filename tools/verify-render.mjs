@@ -31,7 +31,7 @@ const edge = spawn(EDGE, [
   "--window-size=1600,900",
   `--remote-debugging-port=${PORT}`,
   `--user-data-dir=${PROFILE}`,
-  PAGE,
+  `${PAGE}#skipintro`,
 ], { stdio: "ignore" });
 
 const waitJson = async (url, tries = 50) => {
@@ -89,6 +89,19 @@ try {
 
   const monthAt = async () => evaluate(`document.getElementById("month").textContent`);
   const debugAt = async () => evaluate(`document.getElementById("debug").textContent`);
+
+  // 0) 开场屏：无 hash 首访显示，点「开始演示」后收起并开始播放
+  await send("Page.navigate", { url: `${PAGE}?intro=${Date.now()}` });
+  await delay(1500);
+  const introVisible = await evaluate(`!document.getElementById("intro-screen").classList.contains("hidden")`);
+  check("无 hash 首访显示开场屏", introVisible === true);
+  await evaluate(`document.getElementById("btn-intro-start").click()`);
+  await delay(1600);
+  const introGone = await evaluate(`document.getElementById("intro-screen").classList.contains("hidden")`);
+  const monthAfterIntro = await evaluate(`document.getElementById("month").textContent`);
+  check("点开始演示后开场屏收起并开始播放", introGone === true && monthAfterIntro !== "2025-10", `month=${monthAfterIntro}`);
+  const curtainGone = await evaluate(`document.getElementById("curtain").classList.contains("hidden")`);
+  check("开场黑场过渡已结束", curtainGone === true);
 
   // 1) 动画循环存活：3 秒后月份必须前进
   const m0 = await monthAt();
