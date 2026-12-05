@@ -25,7 +25,7 @@
 - [x] T4 发现卡片组件（李）：右侧滑入 / 4 格进度 / Enter/按钮/点空白关闭；已集成并交叉验证
 - [x] T5 证书导出（李）：1200×800 PNG、真实海岸线地球；已提交并交叉验证（docs/04 §十四）
 - [x] T6 中国影响卡面板（2×2 网格 / 单张聚焦 / Esc 关闭）——已合并测试（docs/04 §十七）
-- [x] T6b 中国视角场景（推近 100% / 4 区域高亮 / 10m 海岸线·国界·省界·城市）——已合并测试（docs/04 §十七，截图 [docs/assets/t6b-china-view-cross.png](docs/assets/t6b-china-view-cross.png)）
+- [x] T6b 中国视角场景（推近 100% / 4 区域高亮 / 10m 海岸线·国界·城市；省界图层已按产品决定移除）——已合并测试（docs/04 §十七/§二十三，截图 [docs/assets/t6b-china-view-cross.png](docs/assets/t6b-china-view-cross.png)）
 - [x] T6c 中国影响舞台（地图 + 卡片联动）——已合并测试（docs/04 §十八）
 - [x] T9 挑战状态机：5 步决策、S/A/F1–F5 全部可达、失败回到最近决策点；成功（S/A 无失败）弹**阻塞式**恭喜窗（挑战模式：看看中国影响 / 退出并领取证书；演示模式：仅看看中国影响），一键查看中国影响舞台（[docs/04 §二十](docs/04-T0技术验证记录.md)，截图 [docs/assets/t9-challenge.jpg](docs/assets/t9-challenge.jpg)）
 - [x] T10 四幕主线：第一幕跷跷板 → 第二幕复刻挑战 → 成功（S，或 A 无失败）后进入真实档案 → T6c 中国影响舞台 → 发现卡/证书收尾；失败无分支（[docs/04 §二十一](docs/04-T0技术验证记录.md)，截图 [docs/assets/t10-story.jpg](docs/assets/t10-story.jpg)）。**2026-12-05 晚起顶部「主线」入口移除，保留 `#story` 内部预览；正常体验走成功弹窗直达中国影响（docs/04 §二十二）**
@@ -54,7 +54,7 @@ npm run verify:t10     # T10 四幕主线与成功门槛回归（需要本机 Ed
 
 ## 科学与数据边界
 
-- 地图边界为示意用途，非标准地图；海岸线为 Natural Earth 10m（公有领域），省界为 DataV.GeoAtlas 行政区划（教学演示用）。如需标准地图请以自然资源部标准地图服务（bzdt.ch.mnr.gov.cn）为准。
+- 地图边界为示意用途，非标准地图；海岸线为 Natural Earth 10m（公有领域），国界轮廓为 DataV.GeoAtlas 国家边界（教学演示用；省界图层已移除）。如需标准地图请以自然资源部标准地图服务（bzdt.ch.mnr.gov.cn）为准。
 
 - 时间轴主数据：NOAA CPC ONI（3 个月滑动平均）；中国影响：国家气候中心 / 人民日报 2026-12-02 报道；2026 背景：WMO 2026 年 11 月更新。
 - 模型是**概念模型**（recharge oscillator），不是预报——作品里会明确标注。

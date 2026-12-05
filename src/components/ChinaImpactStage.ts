@@ -5,7 +5,7 @@
 //   mountChinaImpactStage(root, { impacts, onClose?, onRegionFocus? })
 //     => { show(), hide(), focus(region), destroy() }
 // 说明：
-//   · 地图渲染复用 src/scene/china-view.ts（10m 海岸线、国界、省界、城市）；
+//   · 地图渲染复用 src/scene/china-view.ts（10m 海岸线、国界细线、城市；省界图层已移除）；
 //   · 区域 bbox 与 china-view 的 REGIONS 保持一致（本文件重复定义，方便做点击命中；
 //     修改时两处要同步，见 docs/03 T6c）；
 //   · 本组件不写文案：卡片内容来自 CONTENT.impacts；角标固定"典型影响，非预报"。
