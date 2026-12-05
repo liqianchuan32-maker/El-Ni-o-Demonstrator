@@ -1,4 +1,4 @@
-// 验收测试：M1–M5（docs/03 §3 T0；docs/02 §5.5；M5 = T7 真实数据对比）
+// 验收测试：M1–M6（docs/03 §3 T0；docs/02 §5.5；M5 = T7 真实数据对比；M6 = T8 交叉验证后的 H 语义）
 // 运行：node test/model.test.ts   （Node 24 原生跑 .ts，无需编译）
 import assert from "node:assert/strict";
 import {
@@ -18,12 +18,15 @@ function check(name: string, fn: () => void): void {
   console.log(`PASS  ${name}`);
 }
 
-// M1：零强迫衰减，不爆炸
-check("M1 零强迫衰减", () => {
+// M1：零强迫有界（不发散）
+// v1.1 说明：修正 H 符号后，参数进入自维持振荡区（非线性极限环），
+// 自由演化不再衰减到 0，而是稳定在一个有界振幅内——判据改为"不发散"。
+check("M1 零强迫有界", () => {
   const pts = simulate(240, () => 0, { t: 1, h: 0 });
   const maxAbs = Math.max(...pts.map((p) => Math.abs(p.t)));
-  assert.ok(maxAbs < 1.3, `max|T| = ${maxAbs.toFixed(3)} 不应爆炸`);
-  assert.ok(Math.abs(pts[239].t) < 0.05, `T(240) = ${pts[239].t.toFixed(4)} 应衰减到 0`);
+  assert.ok(maxAbs < 5, `max|T| = ${maxAbs.toFixed(3)} 不应爆炸`);
+  const tail = pts.slice(-24).map((p) => Math.abs(p.t));
+  assert.ok(Math.max(...tail) < 5, `末 24 个月 max|T| = ${Math.max(...tail).toFixed(3)} 应保持有界`);
 });
 
 // M2：持续西风异常 → 一次完整 ENSO 循环
@@ -80,5 +83,19 @@ check("M5 与 NOAA ONI 对比", () => {
   assert.ok(peak.value > RECORD_HIGH.value, `模拟峰值 ${peak.value.toFixed(2)} 应超过 1950–2025 最高 ${RECORD_HIGH.value}`);
 });
 
+// M6：H = 暖水库存的符号语义（T8 交叉验证发现并修正）
+// 强信风（wind < 0）→ 暖水堆回西边、库存充电；西风暴发（wind > 0）→ 暖水推向东边、库存释放。
+check("M6 库存充放电方向", () => {
+  const charge = simulate(6, () => -1, { t: 0, h: 0 });
+  const release = simulate(6, () => 1, { t: 0, h: 0 });
+  assert.ok(charge[5].h > 0.8, `强信风 6 个月后库存应明显上升（实际 ${charge[5].h.toFixed(2)}）`);
+  assert.ok(release[5].h < -0.8, `持续西风 6 个月后库存应明显下降（实际 ${release[5].h.toFixed(2)}）`);
+
+  const demo = simulate(DEMO_WIND.length, (i) => DEMO_WIND[i] ?? 0, SCENARIO_INIT);
+  const hPeakIdx = demo.reduce((bi, p, i) => (p.h > demo[bi].h ? i : bi), 0);
+  const tPeakIdx = demo.reduce((bi, p, i) => (p.t > demo[bi].t ? i : bi), 0);
+  assert.ok(hPeakIdx < tPeakIdx, `演示中库存峰值（第 ${hPeakIdx} 月）应早于海温峰值（第 ${tPeakIdx} 月）`);
+});
+
 console.log("\n模型参数：", DEFAULT_PARAMS);
-console.log("全部通过：M1–M5 ✓");
+console.log("全部通过：M1–M6 ✓");

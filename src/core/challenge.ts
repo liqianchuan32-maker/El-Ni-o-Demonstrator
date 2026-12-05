@@ -29,7 +29,7 @@ export function judgeRun(input: JudgeInput): JudgeResult {
     return { grade: "B", fail: "F5", note: "一次西风暴发都没有，暖水没被推过去。" };
   }
   if (may < 0.5) {
-    return { grade: "B", fail: "F1", note: "信风太强，暖水没攒够，海温启动不了。" };
+    return { grade: "B", fail: "F1", note: "信风没松到临界点，暖水推不过去，正反馈启动不了。" };
   }
   if (oct < 1.5 && input.wwbCount < 2) {
     return { grade: "B", fail: "F2", note: "暖水库存不够，西风暴发推不出强厄尔尼诺。" };

@@ -206,7 +206,7 @@ function updateSandboxUI(): void {
   sandboxClock.textContent = point.label;
   windValue.textContent = formatWind(Number(windSlider.value));
   inventoryValue.textContent = sandboxState.h.toFixed(2);
-  const inventoryPct = Math.min(1, Math.max(0, (sandboxState.h + 0.2) / 1.6));
+  const inventoryPct = Math.min(1, Math.max(0, (sandboxState.h + 3.2) / 5.6));
   inventoryBar.style.width = `${Math.round(inventoryPct * 100)}%`;
   wwbBtn.textContent = `西风暴发 · ${sandboxWwbCount}/3`;
   wwbBtn.disabled = sandboxWwbCount >= 3;

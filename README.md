@@ -15,14 +15,15 @@
 - [x] 选题脑暴与候选对比（[docs/01-选题脑暴与方案对比.md](docs/01-选题脑暴与方案对比.md)）
 - [x] 方案设计 v0.1：分镜、挑战、模型、数据、分工、失败设计、视觉规范（[docs/02-厄尔尼诺方案设计.md](docs/02-厄尔尼诺方案设计.md)）
 - [x] 任务板与接口约定 v0.1（待两人确认，[docs/03-任务板与接口约定.md](docs/03-任务板与接口约定.md)）
-- [x] T0 技术验证：M1–M4 测试通过、场景截图（[docs/04-T0技术验证记录.md](docs/04-T0技术验证记录.md)）
+- [x] T0 技术验证：M1–M6 测试通过、场景截图（[docs/04-T0技术验证记录.md](docs/04-T0技术验证记录.md)）；模型 v1.1 修正暖水库存符号并重标定（T8 交叉验证发现，见 docs/04 §十四）
 - [x] T1 项目骨架：Vite + TS + Canvas 2D；`npm run dev` 可跑，`npm run build` 出单文件
 - [x] T8 完成：真实海岸线底图 + 海流粒子 / 阵风动画 / 暖舌羽化；新增沙盒操作台（信风滑块、西风暴发、暖水库存、推进一月）与 4 条发现卡触发；高画质 60fps，弱机自动降 30fps（见 [docs/04 §十二](docs/04-T0技术验证记录.md)，截图 [docs/assets/t8-sandbox.jpg](docs/assets/t8-sandbox.jpg)）
-- [x] T7 真实数据对比：NOAA CPC ONI 接入，模拟三线（单月 / 3 个月平均 / 观测）同图 + 历史最高参考线；M1–M5 测试全过（[docs/04 §十](docs/04-T0技术验证记录.md)，截图 [docs/assets/t7-oni.png](docs/assets/t7-oni.png)）
+- [x] T7 真实数据对比：NOAA CPC ONI 接入，模拟三线（单月 / 3 个月平均 / 观测）同图 + 历史最高参考线；M1–M6 测试全过（[docs/04 §十](docs/04-T0技术验证记录.md)，截图 [docs/assets/t7-oni.png](docs/assets/t7-oni.png)）
 - [x] M2 组件脚手架：`preview/discovery-card.html` 独立预览页 + CSS 骨架；T4 的 Gemini prompt 在 [docs/prompts/T4-发现卡片组件-Gemini.md](docs/prompts/T4-发现卡片组件-Gemini.md)
 - [x] T2 内容数据 v1（尹）：发现 4 / 失败 5 / 影响 4 / 事件 8；字段、字数、来源、日期通过 `npm run test:content`（[docs/04 §十三](docs/04-T0技术验证记录.md)）
-- [ ] T4 发现卡片组件（李）：组件已由 Gemini 交付到工作区，待集成验证后提交
-- [ ] T5 证书 / T9 挑战状态机 / T10 四幕串联
+- [x] T4 发现卡片组件（李）：右侧滑入 / 4 格进度 / Enter/按钮/点空白关闭；已集成并交叉验证
+- [x] T5 证书导出（李）：1200×800 PNG、真实海岸线地球；已提交并交叉验证（docs/04 §十四）
+- [ ] T9 挑战状态机 / T10 四幕串联
 - [ ] 制作过程文档 / 2 分钟演示视频 / 在线演示部署
 
 ## 目录（规划）
@@ -37,7 +38,7 @@ assets/    图片与素材（Gemini 生成图需存档 prompt）
 
 ```bash
 npm run build          # 类型检查 + 单文件构建
-npm run test:model     # 模型/数据测试（M1–M5，Node 直接跑）
+npm run test:model     # 模型/数据测试（M1–M6，Node 直接跑）
 npm run test:content   # T2 内容数据校验（数量/字数/来源/日期）
 npm run verify:render  # T7 真浏览器渲染冒烟测试（需要本机 Edge）
 npm run verify:t8      # T8 沙盒与自适应画质回归（需要本机 Edge）
@@ -45,7 +46,7 @@ npm run verify:t8      # T8 沙盒与自适应画质回归（需要本机 Edge�
 
 ## 科学与数据边界
 
-- 时间轴主数据：NOAA CPC ONI（3 个月滑动平均）；中国影响：CMA / 央广原文；2026 背景：WMO 2026 年 11 月更新。
+- 时间轴主数据：NOAA CPC ONI（3 个月滑动平均）；中国影响：国家气候中心 / 人民日报 2026-12-02 报道；2026 背景：WMO 2026 年 11 月更新。
 - 模型是**概念模型**（recharge oscillator），不是预报——作品里会明确标注。
 
 ## 提交物（比赛要求）

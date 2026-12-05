@@ -5,7 +5,8 @@
 // 物理直觉：
 //   - t 上升时暖水被向东输送、库存被消耗（-cH * t）
 //   - 库存高时东太平洋更容易变暖（+b * h）
-//   - 西风异常（WWB）直接加热东太平洋（+cw * wind）并充库存（+hw * wind）
+//   - 西风异常（WWB）直接加热东太平洋（+cw * wind），同时把暖水推走、库存释放（-hw * wind）
+//   - 强信风（wind < 0）把暖水堆回西边、库存充电（-hw * wind > 0）
 //   - 正反馈使 t 自我放大（+a * t），三次项 -k*t^3 防止失控
 // 参数按 docs/03 的 M1–M4 验收测试标定（见 test/model.test.ts）。
 // 演示风序列也标定到 2026 记录：2026-05 ≈ +0.55、2026-10 ≈ +3.30、2026-12 ≈ +3.40。
@@ -22,14 +23,14 @@ export interface ModelParams {
 }
 
 export const DEFAULT_PARAMS: ModelParams = {
-  a: 0.1,
-  b: 0.18,
-  cH: 0.19,
-  d: 0.16,
-  cw: 0.6,
-  hw: 0.6,
-  k: 0.011,
-  substeps: 4,
+  a: 0.182,
+  b: 0.163,
+  cH: 0.144,
+  d: 0.085,
+  cw: 0.499,
+  hw: 0.637,
+  k: 0.0067,
+  substeps: 6,
 };
 
 export interface ModelState {
@@ -54,12 +55,12 @@ export interface MonthPoint {
 export const SCENARIO_START = { year: 2025, month: 10 } as const;
 
 /** 演示起点：2025 年 9 月的状态（弱拉尼娜尾声，暖水库存中等） */
-export const SCENARIO_INIT: ModelState = { t: -0.22, h: 0.64 };
+export const SCENARIO_INIT: ModelState = { t: -0.165, h: 0.868 };
 
 /** T0 演示风序列：强信风 → 弱信风 → 两次西风暴发（2026-06 / 2026-10） */
 export const DEMO_WIND: readonly number[] = [
-  -0.03, -0.03, -0.03, -0.03, -0.03, -0.03,
-  0.26, 0.26,
+  -0.311, -0.311, -0.311, -0.311, -0.311, -0.311,
+  0.10, 0.16,
   1.2,
   0.29, 0.29, 0.29,
   1.24,
@@ -79,7 +80,7 @@ export function stepMonth(state: ModelState, wind: number, p: ModelParams = DEFA
   const dt = 1 / p.substeps;
   for (let s = 0; s < p.substeps; s++) {
     const dtT = p.a * t + p.b * h + p.cw * wind - p.k * t * t * t;
-    const dtH = -p.cH * t - p.d * h + p.hw * wind;
+    const dtH = -p.cH * t - p.d * h - p.hw * wind;
     t += dtT * dt;
     h += dtH * dt;
   }
