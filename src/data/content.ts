@@ -18,6 +18,8 @@ export interface FailureCard {
   id: FailureId;
   title: string; // ≤12 字
   body: string; // ≤40 字
+  /** 失败卡底部一句话：这类事件对中国的大致影响（典型影响，非预报）。 */
+  chinaHint?: string;
 }
 
 export interface ImpactCard {
@@ -42,6 +44,32 @@ export interface ContentPack {
   failures: FailureCard[];
   impacts: ImpactCard[];
   events: EventCard[];
+}
+
+/** 强度分档 → 我国典型影响的一句话（只用于沙盒/结果卡提示；典型影响，非预报）。 */
+export interface IntensityNote {
+  id: "weak" | "moderate" | "strong" | "super";
+  label: string;
+  range: string;
+  note: string;
+}
+
+export const INTENSITY_DISCLAIMER = "典型影响，非预报；今年请以中央气象台为准。";
+
+export const INTENSITY_NOTES: IntensityNote[] = [
+  { id: "weak", label: "弱事件", range: "峰值 0.5–1.0°C", note: "我国冬季偏暖为主、雨雪偏少，影响相对温和。" },
+  { id: "moderate", label: "中等事件", range: "峰值 1.0–1.5°C", note: "冬季偏暖、南方降水偏多，次年夏季长江流域雨水略多。" },
+  { id: "strong", label: "强事件", range: "峰值 1.5–2.0°C", note: "冬季冷暖波动加大、南方低温雨雪风险上升，次年夏季长江流域洪涝风险偏高。" },
+  { id: "super", label: "超强事件", range: "峰值 ≥2.0°C", note: "冬季冷暖起伏大、南方降水明显偏多，次年夏季长江流域洪涝风险高，台风偏少但偏强。" },
+];
+
+/** 按模拟峰值返回强度档；峰值 < 0.5 视为尚未形成事件，返回 null。 */
+export function intensityFor(peak: number): IntensityNote | null {
+  if (!Number.isFinite(peak) || peak < 0.5) return null;
+  if (peak >= 2.0) return INTENSITY_NOTES[3];
+  if (peak >= 1.5) return INTENSITY_NOTES[2];
+  if (peak >= 1.0) return INTENSITY_NOTES[1];
+  return INTENSITY_NOTES[0];
 }
 
 export const CONTENT: ContentPack = {
@@ -72,11 +100,11 @@ export const CONTENT: ContentPack = {
     },
   ],
   failures: [
-    { id: "F1", title: "风没松开", body: "信风绷着没松劲，暖水推不过去，正反馈点不着。" },
-    { id: "F2", title: "库存不够", body: "西边暖水没攒够，西风暴发也推不出强厄尔尼诺。" },
-    { id: "F3", title: "爆发太晚", body: "西风来得太晚，暖水来不及在 12 月前堆到东边。" },
-    { id: "F4", title: "用力过猛", body: "西风太猛，海温冲过头、峰值提前，反而对不上记录。" },
-    { id: "F5", title: "没点火", body: "整场一次西风都没刮起来，跷跷板没被拨动。" },
+    { id: "F1", title: "风没松开", body: "信风绷着没松劲，暖水推不过去，正反馈点不着。", chinaHint: "即使是普通厄尔尼诺，也会让我国冬季偏暖、南方雨水偏多。" },
+    { id: "F2", title: "库存不够", body: "西边暖水没攒够，西风暴发也推不出强厄尔尼诺。", chinaHint: "这类偏弱事件的影响也偏温和：冬季偏暖、南方降水略多。" },
+    { id: "F3", title: "爆发太晚", body: "西风来得太晚，暖水来不及在 12 月前堆到东边。", chinaHint: "相位偏晚，我国春夏的雨带位置会跟着改变。" },
+    { id: "F4", title: "用力过猛", body: "西风太猛，海温冲过头、峰值提前，反而对不上记录。", chinaHint: "强度过猛时，冷暖起伏更大，极端天气风险也更高。" },
+    { id: "F5", title: "没点火", body: "整场一次西风都没刮起来，跷跷板没被拨动。", chinaHint: "没有像样的事件，我国冬季多以偏暖、少雨雪为主。" },
   ],
   // 中国影响卡：按国家气候中心 / 人民日报 2026-12-02 报道对齐（4 条，与 docs/03 T3 一致）。
   // T6 渲染时每张卡固定角标：「典型影响，非预报；今年请以中央气象台为准」。

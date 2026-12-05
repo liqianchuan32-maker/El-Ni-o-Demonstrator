@@ -12,7 +12,7 @@ import { judgeRun } from "./core/challenge.ts";
 import { drawScene, type SceneQuality, type Viewport } from "./scene/pacific.ts";
 import { drawChart } from "./ui/chart.ts";
 import { OBSERVED_2026, RECORD_HIGH } from "./data/oni.ts";
-import { CONTENT } from "./data/content.ts";
+import { CONTENT, INTENSITY_DISCLAIMER, intensityFor } from "./data/content.ts";
 import { mountDiscoveryCard, type DiscoveryCardHandle } from "./components/DiscoveryCard.ts";
 
 import "./style.css";
@@ -37,6 +37,7 @@ const cardBtn = el<HTMLButtonElement>("btn-card");
 const resultCard = el<HTMLDivElement>("result-card");
 const resultTitle = el<HTMLDivElement>("result-title");
 const resultNote = el<HTMLParagraphElement>("result-note");
+const resultExtra = el<HTMLParagraphElement>("result-extra");
 const countEl = el<HTMLSpanElement>("discovery-count");
 const listEl = el<HTMLUListElement>("discovery-list");
 const debugEl = el<HTMLDivElement>("debug");
@@ -53,6 +54,7 @@ const stepBtn = el<HTMLButtonElement>("btn-step");
 const wwbBtn = el<HTMLButtonElement>("btn-wwb");
 const sandboxResetBtn = el<HTMLButtonElement>("btn-sandbox-reset");
 const sandboxHint = el<HTMLDivElement>("sandbox-hint");
+const sandboxIntensity = el<HTMLDivElement>("sandbox-intensity");
 
 const MONTH_RATE = 0.8; // 月/秒
 
@@ -211,6 +213,10 @@ function updateSandboxUI(): void {
   wwbBtn.textContent = `西风暴发 · ${sandboxWwbCount}/3`;
   wwbBtn.disabled = sandboxWwbCount >= 3;
   stepBtn.disabled = sandboxPoints.length >= 24;
+  const intensity = intensityFor(sandboxPeak);
+  sandboxIntensity.textContent = intensity
+    ? `峰值 +${sandboxPeak.toFixed(1)}°C · ${intensity.label}：${intensity.note}`
+    : "还没形成事件：继续拨动跷跷板看看。";
 }
 
 function updateSandboxHud(): void {
@@ -306,6 +312,18 @@ function showResult(): void {
   resultTitle.textContent = `复刻结果 · ${r.grade} 档`;
   resultTitle.style.color = r.grade === "S" ? "#34d399" : r.grade === "A" ? "#fbbf24" : "#f87171";
   resultNote.textContent = r.note;
+  const failCard = r.fail ? CONTENT.failures.find((item) => item.id === r.fail) : undefined;
+  if (failCard?.chinaHint) {
+    resultExtra.textContent = `对中国可能的影响：${failCard.chinaHint}（${INTENSITY_DISCLAIMER}）`;
+    resultExtra.classList.add("result-fail");
+  } else {
+    const peak = Math.max(...points.map((item) => item.t));
+    const intensity = intensityFor(peak);
+    resultExtra.textContent = intensity
+      ? `强度档 · ${intensity.label}（峰值 +${peak.toFixed(1)}°C）：${intensity.note}（${INTENSITY_DISCLAIMER}）`
+      : "";
+    resultExtra.classList.remove("result-fail");
+  }
 }
 
 function reset(): void {

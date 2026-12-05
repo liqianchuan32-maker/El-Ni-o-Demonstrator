@@ -362,6 +362,28 @@ body {
   color: var(--ok);
 }
 
+.sandbox-intensity {
+  margin-top: 10px;
+  padding-left: 9px;
+  border-left: 2px solid rgba(255, 209, 102, 0.38);
+  font-size: 10.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.result-extra {
+  margin: 9px 0 0;
+  padding-left: 9px;
+  border-left: 2px solid rgba(255, 209, 102, 0.45);
+  font-size: 11.5px;
+  line-height: 1.55;
+  color: #d7e2f4;
+}
+
+.result-extra.result-fail {
+  border-left-color: rgba(248, 113, 113, 0.6);
+}
+
 .result-note {
   margin: 10px 0 0;
   font-size: 13px;

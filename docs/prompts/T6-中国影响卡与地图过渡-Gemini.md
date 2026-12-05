@@ -124,3 +124,14 @@ export function createChinaView(canvas: HTMLCanvasElement, opts?: { quality?: "h
   - `onRegionFocus(region)` 由 Lead 转发给 T6b 的 `highlightRegion(region)`；卡片关闭/取消聚焦时 `clearHighlight()`。
 - **T6b 场景**：`createChinaView(mainCanvas)`，主循环里用 0.9s easeInOutCubic 把 progress 从 0 推到 1；进入时暂停太平洋场景的动态层。
 - **地图上不新增联网资源**：所有底图数据来自仓库内 `src/scene/coastline.ts`。
+
+---
+
+## 决策补充（2026-12-05，S/A/B 影响口径）
+
+主流程只有挑战成功（S/A）才进入中国影响。中国影响卡固定为 2026 官方 4 卡，**不按等级区分**：
+
+1. `mountChinaImpact` 不要加 grade / level 参数；S 与 A 显示同样 4 张卡。
+2. 卡片组底部固定一行小字角标：「典型影响，非预报；今年请以中央气象台为准。」（不要在每张卡里堆预报语气）
+3. 若已在实现"按等级不同卡片"，请改为固定 4 卡；等级措辞由 Lead 在结果卡/证书里处理，不在 T6 组件里。
+4. `onRegionFocus(region)` 与高亮区域的对应关系不变（china-1 中国中东部、china-2 中国南方、china-3 中国大部、china-4 中国东部）。
