@@ -452,7 +452,8 @@ body {
   color: var(--muted);
 }
 
-#btn-challenge-retry {
+#btn-challenge-retry,
+#btn-challenge-china {
   width: 100%;
   min-height: 36px;
   padding: 7px 10px;
@@ -463,6 +464,10 @@ body {
   border: 0;
   border-radius: 8px;
   cursor: pointer;
+}
+
+#btn-challenge-china {
+  margin-bottom: 8px;
 }
 
 .story-panel {

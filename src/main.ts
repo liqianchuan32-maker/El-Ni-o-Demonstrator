@@ -83,6 +83,7 @@ const challengeGrade = el<HTMLDivElement>("challenge-grade");
 const challengeFailTitle = el<HTMLDivElement>("challenge-fail-title");
 const challengeFailBody = el<HTMLParagraphElement>("challenge-fail-body");
 const challengeRetryBtn = el<HTMLButtonElement>("btn-challenge-retry");
+const challengeChinaBtn = el<HTMLButtonElement>("btn-challenge-china");
 const storyBtn = el<HTMLButtonElement>("btn-story");
 const storyPanel = el<HTMLElement>("story-panel");
 const storyStageLabel = el<HTMLSpanElement>("story-stage-label");
@@ -332,6 +333,7 @@ function renderChallenge(): void {
   const isResult = challengeSession.stage === "result";
   challengeResult.classList.toggle("hidden", !isResult);
   challengeChoices.classList.toggle("hidden", isResult);
+  if (!isResult) challengeChinaBtn.classList.add("hidden");
 
   if (isResult && challengeSession.result) {
     const result = challengeSession.result;
@@ -351,6 +353,8 @@ function renderChallenge(): void {
     challengeFailBody.textContent = failCard?.body ?? result.note;
     challengeRetryBtn.dataset.stage = result.retryStage;
     challengeRetryBtn.textContent = result.grade === "A" ? "再调一次" : "回到最近决策点";
+    const passed = result.grade === "S" || (result.grade === "A" && result.fail === null);
+    challengeChinaBtn.classList.toggle("hidden", !passed);
     return;
   }
 
@@ -432,7 +436,7 @@ async function downloadCertificate(): Promise<void> {
   }
 }
 
-function openChinaStage(): void {
+function openChinaStage(onClose: () => void): void {
   chinaStage?.destroy();
   chinaStage = null;
   try {
@@ -442,7 +446,7 @@ function openChinaStage(): void {
         const stage = chinaStage;
         chinaStage = null;
         stage?.destroy();
-        startStoryAct(5);
+        onClose();
       },
     });
     chinaStage.show();
@@ -451,6 +455,7 @@ function openChinaStage(): void {
     chinaStage = null;
   }
 }
+
 
 function startStoryAct(act: StoryAct): void {
   if (act !== 4 && chinaStage) {
@@ -474,7 +479,7 @@ function startStoryAct(act: StoryAct): void {
     modeEl.textContent = act === 5 ? "主线完成" : `主线 ${act} / 4`;
   }
   renderStory();
-  if (act === 4) openChinaStage();
+  if (act === 4) openChinaStage(() => startStoryAct(5));
 }
 
 function renderStory(): void {
@@ -590,7 +595,7 @@ function renderStory(): void {
     note.className = "story-result-note";
     note.textContent = "中国影响舞台会展开地图与 4 张卡：点区域或卡片，地图与影响联动。";
     storyBody.appendChild(note);
-    storyAction("打开中国影响舞台", openChinaStage);
+    storyAction("打开中国影响舞台", () => openChinaStage(() => startStoryAct(5)));
     return;
   }
 
@@ -718,6 +723,10 @@ cardBtn.addEventListener("click", collectCard);
 modeBtn.addEventListener("click", () => setMode(mode === "sandbox" ? "demo" : "sandbox"));
 challengeBtn.addEventListener("click", () => setMode(mode === "challenge" ? "demo" : "challenge"));
 storyBtn.addEventListener("click", () => setMode(mode === "story" ? "demo" : "story"));
+challengeChinaBtn.addEventListener("click", () => {
+  openChinaStage(() => renderChallenge());
+});
+
 challengeRetryBtn.addEventListener("click", () => {
   const stage = challengeRetryBtn.dataset.stage as ChallengeStage | undefined;
   challengeSession = retryChallenge(challengeSession, stage);

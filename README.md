@@ -26,7 +26,7 @@
 - [x] T6 中国影响卡面板（2×2 网格 / 单张聚焦 / Esc 关闭）——已合并测试（docs/04 §十七）
 - [x] T6b 中国视角场景（推近 100% / 4 区域高亮 / 10m 海岸线·国界·省界·城市）——已合并测试（docs/04 §十七，截图 [docs/assets/t6b-china-view-cross.png](docs/assets/t6b-china-view-cross.png)）
 - [x] T6c 中国影响舞台（地图 + 卡片联动）——已合并测试（docs/04 §十八）
-- [x] T9 挑战状态机：5 步决策、S/A/F1–F5 全部可达、失败回到最近决策点（[docs/04 §二十](docs/04-T0技术验证记录.md)，截图 [docs/assets/t9-challenge.jpg](docs/assets/t9-challenge.jpg)）
+- [x] T9 挑战状态机：5 步决策、S/A/F1–F5 全部可达、失败回到最近决策点；成功（S/A 无失败）可直接查看中国影响舞台（[docs/04 §二十](docs/04-T0技术验证记录.md)，截图 [docs/assets/t9-challenge.jpg](docs/assets/t9-challenge.jpg)）
 - [x] T10 四幕主线：第一幕跷跷板 → 第二幕复刻挑战 → 成功（S，或 A 无失败）后进入真实档案 → T6c 中国影响舞台 → 发现卡/证书收尾；失败无分支（[docs/04 §二十一](docs/04-T0技术验证记录.md)，截图 [docs/assets/t10-story.jpg](docs/assets/t10-story.jpg)）
 - [ ] 制作过程文档 / 2 分钟演示视频 / 在线演示部署
 

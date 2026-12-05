@@ -152,6 +152,14 @@ try {
   check("S 路线锁定 2026-12", sMonth === "2026-12", `month=${sMonth}`);
   check("结果页有重试按钮", await evaluate(`!document.getElementById("challenge-result").classList.contains("hidden")`));
 
+  check("S 路线显示查看中国影响入口", (await evaluate(`!document.getElementById("btn-challenge-china").classList.contains("hidden")`)) === true);
+  await evaluate(`document.getElementById("btn-challenge-china").click()`);
+  await delay(1300);
+  check("挑战模式可打开中国影响舞台", (await evaluate(`!!document.querySelector(".cis")`)) === true);
+  await evaluate(`document.querySelector(".cis-close")?.click()`);
+  await delay(700);
+  check("关闭舞台回到挑战结果页", (await evaluate(`!document.querySelector(".cis") && document.getElementById("challenge-grade").textContent === "S"`)) === true);
+
   await evaluate(`document.getElementById("btn-challenge-retry").click()`);
   await delay(400);
   const retryStage = await evaluate(`document.getElementById("challenge-stage-label").textContent`);
@@ -165,6 +173,7 @@ try {
   const f4Title = await evaluate(`document.getElementById("challenge-fail-title").textContent`);
   check("F4 路线档位 A", f4Grade === "A", `grade=${f4Grade}`);
   check("F4 失败卡出现", f4Title === "用力过猛", `title=${f4Title}`);
+  check("F4 无中国影响入口", (await evaluate(`document.getElementById("btn-challenge-china").classList.contains("hidden")`)) === true);
 
   const sceneLit = await evaluate(canvasLitExpr("scene"));
   const chartLit = await evaluate(canvasLitExpr("chart"));
