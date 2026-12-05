@@ -1,7 +1,8 @@
 // ============================================================
 // T6 中国影响卡面板（2×2 网格 · 可聚焦单张）
 // 契约见 docs/03（T6）与任务书：mountChinaImpact(root, { cards, onClose?, onRegionFocus? })
-//   => { show(), hide(), focus(cardId) }。函数签名不得改，主流程由 Lead 集成。
+//   => { show(), hide(), focus(cardId), destroy() }。主流程由 Lead 集成。
+// 2026-12-05 交叉验证修复：角标改面板底一行；新增 destroy()；重复 id 容错；背景 inert。
 // 视觉：docs/02 §3.5（第四幕 · 中国影响专章）、§14.3（仪器风）。
 // 内容：CONTENT.impacts（4 条官方口径，含来源），本组件不另写文案。
 // root 期望是铺满舞台的定位容器（如 index.html 的 #card-layer）；组件内部绝对定位。
@@ -19,6 +20,8 @@ export interface ChinaImpactHandle {
   show(): void;
   hide(): void;
   focus(cardId: string): void;
+  /** 卸载：移除 DOM、document 级 keydown 监听与背景 inert（重复 mount 不再累积）。 */
+  destroy(): void;
 }
 
 /** 每张卡固定角标：与 content.ts 的 INTENSITY_DISCLAIMER 同义（T6 角标文案不带句号）。 */
@@ -50,7 +53,6 @@ export function mountChinaImpact(root: HTMLElement, opts: ChinaImpactOptions): C
     <button class="ci-card" type="button" data-card-id="${escapeHtml(card.id)}" aria-pressed="false">
       <span class="ci-card-top">
         <span class="ci-window">${escapeHtml(card.window)}</span>
-        <span class="ci-badge">${escapeHtml(CARD_BADGE)}</span>
       </span>
       <span class="ci-region">${escapeHtml(card.region)}</span>
       <span class="ci-phenomenon" title="${escapeHtml(card.phenomenon)}">${escapeHtml(card.phenomenon)}</span>
@@ -79,6 +81,7 @@ export function mountChinaImpact(root: HTMLElement, opts: ChinaImpactOptions): C
       <div class="ci-grid">
         ${cards.length > 0 ? cards.map(cardHtml).join("") : '<p class="ci-empty">暂无中国影响数据</p>'}
       </div>
+      <div class="ci-foot">${escapeHtml(CARD_BADGE)}</div>
     </div>`;
 
   const backdrop = el.querySelector<HTMLElement>(".ci-backdrop")!;
@@ -89,7 +92,10 @@ export function mountChinaImpact(root: HTMLElement, opts: ChinaImpactOptions): C
   for (const card of cards) dataById.set(card.id, card);
   for (const btn of cardEls) {
     const id = btn.dataset.cardId;
-    if (id) cardById.set(id, btn);
+    if (id && !cardById.has(id)) cardById.set(id, btn); // 重复 id：focus() 用首个，其余仍可点击
+  }
+  if (cardById.size !== cardEls.length) {
+    console.warn("[T6] 存在重复的 card.id：focus(id) 只命中首个同 id 卡片（其余卡片点击不受影响）");
   }
 
   let visible = false;
@@ -116,13 +122,38 @@ export function mountChinaImpact(root: HTMLElement, opts: ChinaImpactOptions): C
   };
 
   // 卡片是原生 button：点击 / 回车 / 空格都走同一个 click 处理器。
-  for (const [id, btn] of cardById) {
-    const card = dataById.get(id);
-    if (!card) continue;
-    btn.addEventListener("click", () => toggleCard(card));
+  // 按按钮逐个绑定（而非遍历 cardById），重复 id 时也不会漏掉任何一张卡。
+  for (const btn of cardEls) {
+    const id = btn.dataset.cardId;
+    const card = id ? dataById.get(id) : undefined;
+    if (card) btn.addEventListener("click", () => toggleCard(card));
   }
 
   const focusables = (): HTMLButtonElement[] => [closeBtn, ...cardEls];
+
+  // 背景 inert（交叉验证 #6）：面板打开期间，把面板祖先链上的兄弟节点设为 inert，
+  // 关闭/销毁时恢复；read screen 不再能到达背景内容。
+  const inertedSiblings: Array<{ el: HTMLElement; had: boolean }> = [];
+  const setBackgroundInert = (on: boolean): void => {
+    if (on) {
+      let node: HTMLElement | null = el;
+      while (node) {
+        const parent: HTMLElement | null = node.parentElement;
+        if (!parent) break;
+        for (const sibling of Array.from(parent.children)) {
+          if (sibling === node || !(sibling instanceof HTMLElement)) continue;
+          inertedSiblings.push({ el: sibling, had: sibling.hasAttribute("inert") });
+          sibling.setAttribute("inert", "");
+        }
+        if (parent === document.body) break;
+        node = parent;
+      }
+      return;
+    }
+    for (const item of inertedSiblings.splice(0)) {
+      if (!item.had) item.el.removeAttribute("inert");
+    }
+  };
 
   const show = (): void => {
     if (visible) return;
@@ -131,6 +162,7 @@ export function mountChinaImpact(root: HTMLElement, opts: ChinaImpactOptions): C
     el.classList.add("show");
     el.setAttribute("aria-hidden", "false");
     el.removeAttribute("inert");
+    setBackgroundInert(true);
     closeBtn.focus({ preventScroll: true }); // 打开即可键盘操作：Tab 依次进入 4 张卡
   };
 
@@ -142,6 +174,7 @@ export function mountChinaImpact(root: HTMLElement, opts: ChinaImpactOptions): C
     el.setAttribute("inert", ""); // 淡出期间也不可聚焦
     selectedId = null; // 收起时清空选中，避免下次打开残留高亮/aria-pressed
     renderSelection();
+    setBackgroundInert(false);
     if (lastFocused?.isConnected && !el.contains(lastFocused)) lastFocused.focus({ preventScroll: true });
     lastFocused = null;
     opts.onClose?.(); // 每一轮「显示 → 关闭」只触发一次
@@ -193,8 +226,17 @@ export function mountChinaImpact(root: HTMLElement, opts: ChinaImpactOptions): C
   closeBtn.addEventListener("click", hide);
   document.addEventListener("keydown", onKeydown, true);
 
+  const destroy = (): void => {
+    document.removeEventListener("keydown", onKeydown, true);
+    setBackgroundInert(false);
+    el.remove();
+    visible = false;
+    selectedId = null;
+    lastFocused = null;
+  };
+
   root.appendChild(el);
   renderSelection();
 
-  return { show, hide, focus: focusCard };
+  return { show, hide, focus: focusCard, destroy };
 }

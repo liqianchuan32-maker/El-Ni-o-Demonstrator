@@ -194,6 +194,19 @@
   background: rgba(255, 122, 69, 0.4);
 }
 
+/* 面板底一行固定角标（决策补充第 2 条，2026-12-05 修复） */
+.ci-foot {
+  flex: 0 0 auto;
+  padding: 10px 22px 12px;
+  border-top: 1px dashed rgba(255, 209, 102, 0.22);
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  color: rgba(255, 209, 102, 0.66);
+}
+
+
 /* ---- 单张卡：原生 button，整卡可点，Tab / 回车可达 ---- */
 .ci-card {
   position: relative;
@@ -265,20 +278,6 @@
   line-height: 1.5;
   letter-spacing: 0.08em;
   color: var(--cool, #38bdf8);
-}
-
-/* 固定角标：每张卡都带，两条短句，不用图片 */
-.ci-badge {
-  flex: 0 1 auto;
-  max-width: 15em;
-  margin-left: auto;
-  padding-left: 10px;
-  border-left: 1px solid rgba(255, 209, 102, 0.24);
-  font-size: 11px;
-  line-height: 1.5;
-  text-align: right;
-  letter-spacing: 0.01em;
-  color: rgba(255, 209, 102, 0.72);
 }
 
 .ci-region {

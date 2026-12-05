@@ -120,7 +120,7 @@ export function mountChinaImpactStage(
         <span class="cis-side-count" id="cis-count">未选择</span>
       </div>
       <div class="cis-cards" id="cis-cards"></div>
-      <div class="cis-foot">${escapeHtml(BADGE)} · 来源：国家气候中心 / 人民日报 2026-12-02</div>
+      <div class="cis-foot">${escapeHtml(BADGE)} · 来源：国家气候中心 / 人民日报 2026-12-02 · 边界为示意用途，非标准地图</div>
     </aside>
   `;
   root.appendChild(layer);
@@ -192,6 +192,9 @@ export function mountChinaImpactStage(
     state.active = region;
     if (region) view.highlightRegion(region);
     else view.clearHighlight();
+    // 交叉验证修复：china-view 的 highlightRegion/clearHighlight 只改状态不重绘，
+    // 动画结束后必须手动 draw 一次，否则点卡片/取消选中看不到地图高亮变化。
+    view.draw(state.progress);
     for (const btn of regionBtns) btn.setAttribute("aria-pressed", String(btn.dataset.region === region));
     for (const el of cardEls) {
       const on = el.dataset.region === region;
@@ -269,6 +272,29 @@ export function mountChinaImpactStage(
     if (t < 1) state.raf = requestAnimationFrame(loop);
   };
 
+  // 背景 inert：舞台打开期间把祖先链上的兄弟节点设为 inert（读屏器/键盘不落到背景）。
+  const inertedSiblings: Array<{ el: HTMLElement; had: boolean }> = [];
+  const setBackgroundInert = (on: boolean): void => {
+    if (on) {
+      let node: HTMLElement | null = layer;
+      while (node) {
+        const parent: HTMLElement | null = node.parentElement;
+        if (!parent) break;
+        for (const sibling of Array.from(parent.children)) {
+          if (sibling === node || !(sibling instanceof HTMLElement)) continue;
+          inertedSiblings.push({ el: sibling, had: sibling.hasAttribute("inert") });
+          sibling.setAttribute("inert", "");
+        }
+        if (parent === document.body) break;
+        node = parent;
+      }
+      return;
+    }
+    for (const item of inertedSiblings.splice(0)) {
+      if (!item.had) item.el.removeAttribute("inert");
+    }
+  };
+
   const ro = new ResizeObserver(() => {
     if (!state.shown) return;
     resize();
@@ -287,6 +313,7 @@ export function mountChinaImpactStage(
     show() {
       state.shown = true;
       layer.classList.add("show");
+      setBackgroundInert(true);
       setActive(null);
       state.progress = 0;
       state.startedAt = 0;
@@ -299,6 +326,7 @@ export function mountChinaImpactStage(
       state.shown = false;
       layer.classList.remove("show");
       cancelAnimationFrame(state.raf);
+      setBackgroundInert(false);
     },
     focus(region: string) {
       if (!state.shown) this.show();
@@ -306,6 +334,7 @@ export function mountChinaImpactStage(
     },
     destroy() {
       cancelAnimationFrame(state.raf);
+      setBackgroundInert(false);
       ro.disconnect();
       canvas.removeEventListener("click", onCanvasClick);
       canvas.removeEventListener("mousemove", onCanvasMove);
