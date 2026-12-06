@@ -41,7 +41,8 @@
 - [x] T10 四幕主线：第一幕跷跷板 → 第二幕复刻挑战 → 成功（S，或 A 无失败）后进入真实档案 → T6c 中国影响舞台 → 发现卡/证书收尾；失败无分支（[docs/04 §二十一](docs/04-T0技术验证记录.md)，截图 [docs/assets/t10-story.jpg](docs/assets/t10-story.jpg)）。**2026-12-05 晚起顶部「主线」入口移除，保留 `#story` 内部预览；正常体验走成功弹窗直达中国影响（docs/04 §二十二）**
 - [x] T11 集成联调：端到端冒烟 42 项全绿（`npm run verify:t11`），覆盖开场→演示→恭喜窗→中国影响→结尾、挑战 F1/重试/S/退出领证书、重载态挑战、证书下载（[docs/04 §二十六](docs/04-T0技术验证记录.md)）
 - [x] 在线演示部署：GitHub Pages 已发布（`docs/index.html`，330.42 kB 单文件）：https://liqianchuan32-maker.github.io/El-Ni-o-Demonstrator/
-- [ ] 制作过程文档 / 2 分钟演示视频
+- [x] T14 制作过程文档：[docs/06-制作过程文档.md](docs/06-制作过程文档.md)（完整过程 / 成员介绍与分工 / 44 条 GitHub 上传记录 / 测试与踩坑）
+- [ ] T15 2 分钟演示视频 / T16 答辩
 
 ## 目录（规划）
 

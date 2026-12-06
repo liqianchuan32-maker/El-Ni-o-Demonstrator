@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>制作过程文档 · 太平洋的跷跷板</title>
+<style>
+:root { --ink:#1a2233; --muted:#5b6577; --line:#dfe4ee; --accent:#b45309; --bg:#ffffff; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; padding: 0; background: var(--bg); color: var(--ink);
+  font-family: "Noto Sans SC", "Microsoft YaHei", "PingFang SC", "Segoe UI", sans-serif;
+  font-size: 10.5pt; line-height: 1.65;
+}
+.page { max-width: 860px; margin: 0 auto; padding: 10mm 2mm 18mm; }
+h1 { font-size: 22pt; line-height: 1.35; margin: 0 0 6mm; padding-bottom: 4mm; border-bottom: 3px solid var(--accent); }
+h2 { font-size: 15pt; margin: 10mm 0 3mm; padding-left: 3mm; border-left: 4px solid var(--accent); page-break-after: avoid; }
+h3 { font-size: 12pt; margin: 6mm 0 2mm; color: #24304a; page-break-after: avoid; }
+p, li { orphans: 3; widows: 3; }
+blockquote {
+  margin: 3mm 0; padding: 2.5mm 4mm; color: var(--muted);
+  background: #f6f8fc; border-left: 3px solid #c7d2e8; font-size: 9.5pt;
+}
+blockquote p { margin: 1.2mm 0; }
+table { width: 100%; border-collapse: collapse; margin: 3mm 0 5mm; font-size: 8.8pt; page-break-inside: auto; }
+thead { display: table-header-group; }
+tr { page-break-inside: avoid; }
+th, td { border: 1px solid var(--line); padding: 1.6mm 2.2mm; vertical-align: top; text-align: left; }
+th { background: #f1f5fb; font-weight: 600; }
+tbody tr:nth-child(even) td { background: #fafbfe; }
+code { font-family: "Cascadia Mono", Consolas, monospace; font-size: 8.8pt; background: #f2f4f9; padding: 0.3mm 1mm; border-radius: 2px; }
+pre { background: #0f172a; color: #e6edf8; padding: 3mm 4mm; border-radius: 3mm; overflow: hidden; page-break-inside: avoid; }
+pre code { background: transparent; color: inherit; font-size: 8.6pt; line-height: 1.5; }
+a { color: #1d4ed8; text-decoration: none; word-break: break-all; }
+ul, ol { margin: 2mm 0 3mm; padding-left: 6mm; }
+li { margin: 0.8mm 0; }
+hr { border: none; border-top: 1px solid var(--line); margin: 6mm 0; }
+strong { color: #111827; }
+@page { size: A4; margin: 16mm 14mm 18mm; }
+@media print { .page { max-width: none; padding: 0; } h2 { page-break-before: auto; } }
+</style>
+</head>
+<body>
+<div class="page">
+<h1>06 · 制作过程文档 ——《太平洋的跷跷板》厄尔尼诺互动实验</h1>
+<blockquote>
+<p>比赛：南京理工大学「从 0 到 1：48 小时 AI 黑客松 · 做一个人人都能玩懂的科学原型」</p>
+<p>制作窗口：<strong>2026-12-04 20:49 → 2026-12-06 00:16</strong>（约 27.5 小时，在 48 小时比赛窗口内；期间有正常休息）</p>
+<p>GitHub 仓库：<a href="https://github.com/liqianchuan32-maker/El-Ni-o-Demonstrator">https://github.com/liqianchuan32-maker/El-Ni-o-Demonstrator</a></p>
+<p>在线演示：<a href="https://liqianchuan32-maker.github.io/El-Ni-o-Demonstrator/">https://liqianchuan32-maker.github.io/El-Ni-o-Demonstrator/</a></p>
+<p>代码仓库内另有 5 份过程文档（<code>docs/01</code>–<code>05</code>）与 1 份技术验证记录（<code>docs/04</code>，26 节，逐条记录每次实验、失败与修复）。</p>
+</blockquote>
+<hr />
+<h2>一、作品是什么</h2>
+<p>一句话：<strong>把 2026 年这次「1950 年有记录以来最强」的厄尔尼诺，亲手复刻一遍，再看它如何改写中国。</strong></p>
+<p>体验分两条线：</p>
+<ol>
+<li><strong>2 分钟演示模式</strong>：自动播放太平洋跷跷板 → 2026 年最强厄尔尼诺 → 中国影响地图 → 结尾。</li>
+<li><strong>5–6 分钟挑战模式</strong>（主线）：玩家在 5 个决策点做选择（<code>先攒暖水 / 松开信风 / 点火 / 10 月按时点火 / 维持弱信风</code>），用 15 个月把 Niño3.4 指数推到历史最强；成功（S，或 A 且无失败卡）后弹出恭喜窗，进入「中国影响」舞台；失败会给出一句话原因，并把你送回最近的决策点重试，两次失败可看演示示范。</li>
+</ol>
+<p>核心科学原理：</p>
+<ul>
+<li><strong>Bjerknes 正反馈</strong>：信风一松 → 暖水东流 → 东太平洋变暖 → 信风更弱 → 更暖。</li>
+<li><strong>延迟负反馈（recharge oscillator）</strong>：暖水有限，暖水东移之后西边「库存」被抽空，系统自己会摆回来 —— 这是厄尔尼诺 2–7 年周期的来源。</li>
+<li><strong>遥相关</strong>：太平洋一热，全球大气环流跟着变；中国表现为冬季冷暖起伏、南方低温雨雪、次年夏季长江流域洪涝风险等。</li>
+</ul>
+<p>对应比赛「玩懂」三问：</p>
+<table>
+<thead>
+<tr>
+<th>问题</th>
+<th>作品里的答案</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第一次来的人知道可以做什么吗</td>
+<td>开场屏 30 秒交代「今年冬天，为什么有点怪？」+ 两个按钮（开始演示 / 直接进入挑战）</td>
+</tr>
+<tr>
+<td>看得懂操作后的变化吗</td>
+<td>每一次选择后，海温曲线、暖舌、风场、库存条同时变化；失败有一句话原因</td>
+</tr>
+<tr>
+<td>能用自己的话说出一个发现吗</td>
+<td>4 张发现卡随操作自动解锁：①信风是开关 ②越暖信风越弱 ③暖用完了会摆回来 ④影响会传遍全球</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>二、成员介绍与分工</h2>
+<blockquote>
+<p>作品由 <strong>两名大一学生 + 多个 AI 助手</strong> 协作完成。按比赛要求，AI 使用完全透明记录，见 §五。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>成员</th>
+<th>身份</th>
+<th>GitHub</th>
+<th>负责模块</th>
+<th>实际交付（对应提交）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>李</strong></td>
+<td>大一学生，项目发起人；产品方向 / 体验验收</td>
+<td><code>liqianchuan32-maker</code></td>
+<td>选题拍板、需求与验收标准、M2 视觉组件（T4 发现卡 / T5 证书 / T6 影响卡）、文案口径、开场与结尾屏、演示验收</td>
+<td>36 次提交，+15,375 / −2,039 行；T4/T5/T6 组件、多轮视觉打磨、开场/结尾屏、a11y 修复、集成与部署</td>
+</tr>
+<tr>
+<td><strong>尹</strong></td>
+<td>大一学生；数据与系统模块</td>
+<td><code>Jerry-Yinsy</code></td>
+<td>M1 内容数据（T2/T3）、T8 沙盒操作台与自适应画质、T9 挑战状态机、T10 四幕主线</td>
+<td>4 次提交，+2,595 / −121 行；T2、T8、T9、T10</td>
+</tr>
+<tr>
+<td>李（网页端）</td>
+<td>李在 GitHub 网页上直接维护 README</td>
+<td><code>liqianchuan</code></td>
+<td>README 与协作名单</td>
+<td>4 次提交，+1,102 / −1 行</td>
+</tr>
+</tbody>
+</table>
+<p><strong>AI 协作者（透明记录）</strong>：</p>
+<table>
+<thead>
+<tr>
+<th>AI</th>
+<th>角色</th>
+<th>使用方式</th>
+<th>产物 / 把关点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>DeepSeek Harness</strong>（AI 编程搭档，本项目的 Lead）</td>
+<td>工程实现</td>
+<td>承担场景渲染、模型标定、数据接入、组件集成、测试脚本、文档与部署的主体代码，在 <strong>李的 GitHub 账号</strong>下提交；人类成员负责方向拍板、逐项验收与最终提交</td>
+<td>44 次提交中的绝大部分代码；6 套真浏览器回归脚本；<code>docs/04</code> 技术验证记录。<strong>不参与选题/科学口径拍板</strong></td>
+</tr>
+<tr>
+<td><strong>Gemini</strong></td>
+<td>素材 + 组件草稿 + 交叉验证</td>
+<td>按 <code>docs/prompts/</code> 里的可复制 prompt 产出 T4 发现卡草稿、T6/T6c 中国地图组件草稿与视觉素材；对代码做交叉审查</td>
+<td>草稿由 Lead 合并、修正、补测试后入库；prompt 存档于 <code>docs/prompts/</code></td>
+</tr>
+<tr>
+<td><strong>MiniMax</strong></td>
+<td>独立交叉验证</td>
+<td>以第三方身份审查 T4/T5/T6 组件与集成结果，提出可复现问题清单</td>
+<td>问题由 Lead 逐条复现确认后修复（见 <code>docs/04</code> §十九、§二十五）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>人类把关点</strong>：</p>
+<ol>
+<li>所有科学数字与口径（Niño3.4 指数、WMO「1950 年以来最强」、中国影响四条）由人工对照 WMO / NOAA CPC / 国家气候中心·人民日报原文核对，AI 不拍板。</li>
+<li>每个模块必须通过对应验收命令（见 §七）才能合并。</li>
+<li>AI 生成的图片素材只用作风面/图标，<strong>真实数据图一律由代码绘制</strong>。</li>
+</ol>
+<hr />
+<h2>三、48 小时时间线（GitHub 真实提交时间）</h2>
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>时间（北京）</th>
+<th>发生了什么</th>
+<th>对应提交</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>选题</td>
+<td>12-04 20:30–20:49</td>
+<td>从 8 个候选选题里锁定厄尔尼诺；把问题从「做个模拟器」升级为「为什么 2026 是最强」</td>
+<td><code>2b1ba31</code></td>
+</tr>
+<tr>
+<td>方案</td>
+<td>12-04 20:49–21:02</td>
+<td>方案设计 v0.1：四幕结构、5 步挑战、失败设计、模型与数据源、分工</td>
+<td><code>ded781e</code> <code>2df55fe</code></td>
+</tr>
+<tr>
+<td>技术验证 T0 + 骨架 T1</td>
+<td>12-04 21:02–21:10</td>
+<td>recharge oscillator 标定；M1–M4 测试通过；Vite+TS+Canvas 单文件构建</td>
+<td><code>2698feb</code></td>
+</tr>
+<tr>
+<td>场景与渲染</td>
+<td>12-04 21:10–21:43</td>
+<td>Natural Earth 真实海岸线、美洲破面修复、海流粒子/阵风动画、T4 预览脚手架</td>
+<td><code>91d2173</code> <code>e91f3da</code> <code>f81a4e2</code> <code>653d172</code></td>
+</tr>
+<tr>
+<td>真实数据 T7</td>
+<td>12-05 11:50–12:15</td>
+<td>接入 NOAA CPC ONI，模拟三线同图；发现并修复 chart 小数索引致命 bug</td>
+<td><code>8c01651</code> <code>a1916e1</code> <code>7ebe0bd</code></td>
+</tr>
+<tr>
+<td>队友并行</td>
+<td>12-05 12:38–18:46</td>
+<td>尹完成 T2 内容数据、T8 沙盒操作台、T9 挑战状态机、T10 四幕主线</td>
+<td><code>1b955f6</code> <code>2855bd1</code> <code>806192d</code> <code>6d6a874</code></td>
+</tr>
+<tr>
+<td>组件与视觉</td>
+<td>12-05 13:00–15:42</td>
+<td>T4 发现卡、T5 证书、文案口语化、模型 v1.1、T6/T6b/T6c 中国影响组件与舞台</td>
+<td><code>03df462</code> <code>b6940cc</code> <code>674ebad</code> <code>4e6d540</code> <code>6b33a14</code> <code>ba36985</code> <code>e68ca81</code> <code>727f240</code> <code>11e871c</code> <code>6b084d8</code> <code>ec80e76</code> <code>459ed3e</code> <code>1f7716f</code> <code>1d47552</code></td>
+</tr>
+<tr>
+<td>交互与 UX</td>
+<td>12-05 21:23–23:44</td>
+<td>成功门槛修正、挑战模式中国入口、恭喜窗、省界移除/国界换源、开场/结尾屏、a11y 修复</td>
+<td><code>e951bc2</code> <code>5c61315</code> <code>05a4595</code> <code>19b2945</code> <code>32604b0</code> <code>43476b9</code></td>
+</tr>
+<tr>
+<td>部署</td>
+<td>12-05 23:47–23:57</td>
+<td>双击启动脚本、GitHub Pages 发布单文件版</td>
+<td><code>3c907ae</code> <code>ee23e8c</code> <code>7410d81</code></td>
+</tr>
+<tr>
+<td>集成收尾</td>
+<td>12-06 00:16</td>
+<td>T11 端到端冒烟 42 项全绿；修复退出领证后演示未回起点；同步线上</td>
+<td><code>d67f648</code> <code>6c029ca</code></td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p>说明：12-04 21:43 之后到 12-05 11:50 期间成员休息；12-05 白天两人并行开发，晚间合流做主流程打磨。总有效工时约 12–14 小时（两名大一学生 + AI），全部提交（含文档与部署）44 次。</p>
+</blockquote>
+<hr />
+<h2>四、制作过程（分阶段说明）</h2>
+<h3>阶段 1：选题 —— 从「做模拟器」到「回答一个问题」</h3>
+<p>最初的候选有 8 个（圭表节气、地图投影、地震定位、大陆漂移、洋流、台风、光污染、候鸟航线）。最终选定厄尔尼诺，原因有三：① 2026 年正在发生「史上最强」，新闻性和真实数据都在；② 跷跷板式的正反馈/负反馈天然适合互动；③ 能落到中国影响，和生活有关。</p>
+<p>关键决策：<strong>不做泛泛的「厄尔尼诺模拟器」，而是让玩家复刻 2026 这一次</strong>，问题变成「为什么 2026 是有记录以来最强？」——这样演示、挑战、真实档案就能串成同一件事。</p>
+<h3>阶段 2：方案设计（docs/02，464 行）</h3>
+<p>先写清 10 分钟体验的完整分镜、4 幕结构、5 步挑战、F1–F5 失败设计、模型方程、数据源、分工与验收标准，再开始写代码。这个文档后来成为全队的事实来源。</p>
+<h3>阶段 3：T0 技术验证 + T1 骨架</h3>
+<ul>
+<li>模型：两状态 recharge oscillator（海温异常 T + 暖水库存 H），欧拉法步进。先做 M1–M4 实验（零强迫衰减/完整循环/周期/复刻 2026），全部通过后才继续。</li>
+<li>骨架：Vite 6 + TypeScript 5 + Canvas 2D + <code>vite-plugin-singlefile</code>，保证 <code>dist/index.html</code> 单文件离线可跑。</li>
+<li>关键取舍：<strong>模型必须是概念模型</strong>（能解释机制、可操作、可复现），不是预报；页面上明确标注「教学模拟，非预报」。</li>
+</ul>
+<h3>阶段 4：场景与渲染（T8 前置）</h3>
+<ul>
+<li>底图：Natural Earth 50m 公有领域矢量数据，离线内联；海岸线管线经历 3 次重写（详见踩坑 #3）。</li>
+<li>视觉：科学仪器风（深色面板、等宽数字、金色指针）；暖舌、信风箭头、海流粒子、暖水库存条。</li>
+<li>开发过程中用 headless Edge 截图自查了 30+ 轮，每轮都对照真实海岸线形状检查。</li>
+</ul>
+<h3>阶段 5：真实数据（T7）</h3>
+<ul>
+<li>从 NOAA CPC 拉到 1950–2026 的 ONI 月表，预先构造成 <code>src/data/oni.ts</code>（运行时零外部请求）。</li>
+<li>图表三线：模拟单月（橙）、模拟 3 个月平均（暗金）、NOAA ONI 观测（青蓝虚线）；并画「1950–2025 历史最高 +2.59」金色参考线。</li>
+<li>交叉验证发现图表末端用<strong>小数索引</strong>取点导致 <code>undefined</code>，动画第 2 帧就抛错、整页冻结（见踩坑 #1）。修复后补了 <code>npm run verify:render</code> 真浏览器防回归。</li>
+</ul>
+<h3>阶段 6：队友并行（T2 / T8 / T9 / T10）</h3>
+<ul>
+<li>T2：事件 8 条、发现 4 条、失败 5 条、中国影响 4 条，全部带来源与字数上限，<code>npm run test:content</code>（35 项）通过。</li>
+<li>T8：信风滑块、西风暴发、暖水库存、推进一月；发现卡触发；60fps 自适应画质（弱机自动降 30fps）。</li>
+<li>T9：5 步决策状态机 + S/A/F1–F5 判定；失败回最近决策点重试。</li>
+<li>T10：四幕主线（跷跷板→挑战→真实档案→中国影响），成功门槛为「S，或 A 且无失败卡」。</li>
+</ul>
+<h3>阶段 7：组件、地图与集成（T4 / T5 / T6 / T6b / T6c）</h3>
+<ul>
+<li>李用 Gemini 草稿完成 T4 发现卡（右侧滑入 / 4 格进度 / 三路关闭）与 T5 证书（1200×800 PNG / 真实海岸线地球）。</li>
+<li>中国地图经历 <strong>5 轮迭代</strong>：省界数据不全 → 换 DataV 省级数据（49 段/4,779 点）→ 停稳后省界不显示（运动档 bug）→ 用户反馈"省界还是有问题、海岸线锯齿多"→ <strong>移除省界</strong>，国界改用 DataV 国家边界 + 10m 海岸线描边 + 暖光晕（详见踩坑 #7）。</li>
+<li>T6c 把地图与影响卡合成一个舞台：点地图区域或右侧卡片，区域高亮 + 对应影响卡展开；只有挑战成功后才进入。</li>
+</ul>
+<h3>阶段 8：交互与 UX 打磨</h3>
+<ul>
+<li>去掉顶部「主线」入口：成功（S / A 无失败）弹<strong>阻塞式</strong>恭喜窗——挑战模式两个按钮（看看中国影响 / 退出并领取证书），演示模式一个按钮。</li>
+<li>开场屏 / 结尾屏 / 过渡卡由李主导细化（WMO 引语、大数据、三轮文案），AI 做实现。</li>
+<li>交叉验证指出 4 条键盘可达性问题（焦点陷阱、背景 inert、结尾屏焦点丢失、舞台快捷键穿透），修复后补 <code>npm run verify:a11y</code>（22 项）。</li>
+</ul>
+<h3>阶段 9：集成冒烟与部署（T11 / T13）</h3>
+<ul>
+<li>新写 <code>npm run verify:t11</code>（CDP 真浏览器，42 项）：开场→演示→恭喜→中国影响→结尾→再看；挑战 F1→重试→S→双按钮→退出领证；挑战版结尾；重载进 <code>#challenge</code>；证书下载。</li>
+<li>冒烟中发现并修复：退出并领取证书后演示停在旧帧（<code>reset()</code> 回 2025-10 自动播放）。</li>
+<li>部署：构建单文件 → <code>docs/index.html</code> → GitHub Pages → 线上 sha256 与本地构建逐字节一致；线上 headless 冒烟通过。</li>
+</ul>
+<hr />
+<h2>五、AI 协作方式（透明记录）</h2>
+<ol>
+<li><strong>AI 写代码，人类做决策与验收</strong>：DeepSeek Harness 在「李」的账号下完成主体实现与提交；每一轮都先给用户确认方案，再落地；科学口径不交给 AI 拍板。</li>
+<li><strong>多 AI 交叉验证</strong>：Gemini 产出组件草稿并对 Lead 的代码做审查；MiniMax 独立复现问题并出清单；人类再判定是否修复。<code>docs/04</code> §十九、§二十五、§二十六记录了完整的「报错 → 复现 → 修复 → 防回归」闭环。</li>
+<li><strong>不掩盖 AI 参与</strong>：README 与本文档均列出 AI 协作者名单与分工；<code>docs/prompts/</code> 保存给 Gemini 的完整 prompt；Git 提交记录完整可查。</li>
+</ol>
+<hr />
+<h2>六、GitHub 上传记录（44 条，按提交顺序）</h2>
+<blockquote>
+<p>数据取自 GitHub 仓库 <code>liqianchuan32-maker/El-Ni-o-Demonstrator</code> 的 commits 接口；时间为本地时间（+08:00）。<code>李（网页）</code> 为李在网页端直接提交。</p>
+</blockquote>
+<table>
+<thead>
+<tr>
+<th>时间</th>
+<th>提交</th>
+<th>作者</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>12-04 20:49</td>
+<td><code>2b1ba31</code></td>
+<td>李</td>
+<td>chore: init repo with design docs and project README</td>
+</tr>
+<tr>
+<td>12-04 20:54</td>
+<td><code>6414061</code></td>
+<td>李</td>
+<td>chore: normalize line endings</td>
+</tr>
+<tr>
+<td>12-04 20:57</td>
+<td><code>ded781e</code></td>
+<td>李</td>
+<td>docs: add task board and interface spec v0.1</td>
+</tr>
+<tr>
+<td>12-04 21:02</td>
+<td><code>2df55fe</code></td>
+<td>李</td>
+<td>docs: 分工改为李(M2)/尹(M1)，文件所有权共有，补 S/A/B 档位定义</td>
+</tr>
+<tr>
+<td>12-04 21:10</td>
+<td><code>2698feb</code></td>
+<td>李</td>
+<td>feat: T0+T1 模型标定与骨架（M1–M4 测试通过，单文件离线构建）</td>
+</tr>
+<tr>
+<td>12-04 21:27</td>
+<td><code>91d2173</code></td>
+<td>李</td>
+<td>feat(T8-pre): 真实海岸线底图（Natural Earth 50m 离线数据 + 静态分层渲染）</td>
+</tr>
+<tr>
+<td>12-04 21:38</td>
+<td><code>e91f3da</code></td>
+<td>李</td>
+<td>feat(T8-pre): 海岸线连续经度管线修复美洲破面；海流粒子与阵风动画</td>
+</tr>
+<tr>
+<td>12-04 21:42</td>
+<td><code>f81a4e2</code></td>
+<td>李</td>
+<td>feat: 渲染打磨（暖舌羽化/海面纹理/阵风动画）+ T4 预览脚手架与 Gemini prompt</td>
+</tr>
+<tr>
+<td>12-04 21:43</td>
+<td><code>653d172</code></td>
+<td>李</td>
+<td>docs(T4): 预览页 hash 快捷显示 + 预览截图，CSS 去掉重复前缀</td>
+</tr>
+<tr>
+<td>12-05 11:50</td>
+<td><code>8c01651</code></td>
+<td>李</td>
+<td>feat(T7): 接入 NOAA CPC ONI 真实数据——三线对比图、历史最高参考线与 M5 测试</td>
+</tr>
+<tr>
+<td>12-05 11:50</td>
+<td><code>93f4712</code></td>
+<td>李</td>
+<td>chore: 忽略老师提供的比赛要求 PDF，清理临时截图</td>
+</tr>
+<tr>
+<td>12-05 11:55</td>
+<td><code>4cbf72d</code></td>
+<td>李</td>
+<td>feat(T4): 完成发现卡片组件（右侧滑入/4 格进度/三路关闭）</td>
+</tr>
+<tr>
+<td>12-05 12:15</td>
+<td><code>a1916e1</code></td>
+<td>李</td>
+<td>fix(T7): 修复 chart 小数索引导致动画循环死亡；新增真浏览器渲染冒烟测试 npm run verify:render</td>
+</tr>
+<tr>
+<td>12-05 12:15</td>
+<td><code>7ebe0bd</code></td>
+<td>李</td>
+<td>docs: T7 截图改为真浏览器验证后的最终态</td>
+</tr>
+<tr>
+<td>12-05 12:38</td>
+<td><code>1b955f6</code></td>
+<td>尹</td>
+<td>feat(T8): 沙盒操作台、发现卡触发与自适应画质</td>
+</tr>
+<tr>
+<td>12-05 13:05</td>
+<td><code>2855bd1</code></td>
+<td>尹</td>
+<td>feat(T2): 完成内容数据 v1 与自动校验</td>
+</tr>
+<tr>
+<td>12-05 13:00</td>
+<td><code>03df462</code></td>
+<td>李</td>
+<td>fix(T4): 修正 reduced-motion 覆盖被 .show 特异度压过的问题</td>
+</tr>
+<tr>
+<td>12-05 13:30</td>
+<td><code>b6940cc</code></td>
+<td>李</td>
+<td>docs: 第二轮文案修改——口语化改写与官方数据对齐</td>
+</tr>
+<tr>
+<td>12-05 13:31</td>
+<td><code>674ebad</code></td>
+<td>李</td>
+<td>feat(T5): 证书导出组件（1200x800 PNG / 真实海岸线地球 / 零外部依赖）</td>
+</tr>
+<tr>
+<td>12-05 13:42</td>
+<td><code>4e6d540</code></td>
+<td>李</td>
+<td>fix(T5): 证书地球改为真实海岸线逐像素着色</td>
+</tr>
+<tr>
+<td>12-05 13:56</td>
+<td><code>d20c2ba</code></td>
+<td>李（网页）</td>
+<td>Update README.md（AI 协作名单）</td>
+</tr>
+<tr>
+<td>12-05 14:01</td>
+<td><code>6b33a14</code></td>
+<td>李</td>
+<td>fix(model): 修正暖水库存符号并重标定（v1.1）——强信风充电上升、WWB 释放下降；新增 M6 测试</td>
+</tr>
+<tr>
+<td>12-05 14:09</td>
+<td><code>ba36985</code></td>
+<td>李</td>
+<td>fix(chart): 时间轴末端按小数进度插值，消除进度跳变；新增每月刻度与 #m 小数定格</td>
+</tr>
+<tr>
+<td>12-05 14:15</td>
+<td><code>e68ca81</code></td>
+<td>李</td>
+<td>docs(prompts): T6 中国影响卡与 T6b 中国视角场景的 Gemini prompt；明确只有挑战成功才进第四幕</td>
+</tr>
+<tr>
+<td>12-05 14:24</td>
+<td><code>727f240</code></td>
+<td>李</td>
+<td>feat(ui): 失败卡补中国影响一句；沙盒/结果卡按峰值显示强度档（S/A 共用 2026 官方卡口径）</td>
+</tr>
+<tr>
+<td>12-05 14:32</td>
+<td><code>11e871c</code></td>
+<td>李</td>
+<td>feat(T6): 中国影响卡面板（2×2 网格 · 单张聚焦）</td>
+</tr>
+<tr>
+<td>12-05 14:56</td>
+<td><code>6b084d8</code></td>
+<td>李</td>
+<td>feat(T6b): 中国视角独立场景模块（推近/4 区域高亮）+ 预览页与截图</td>
+</tr>
+<tr>
+<td>12-05 15:15</td>
+<td><code>ec80e76</code></td>
+<td>李</td>
+<td>feat(T6b): 地图细化——10m 海岸线、国界、省界与主要城市</td>
+</tr>
+<tr>
+<td>12-05 15:22</td>
+<td><code>459ed3e</code></td>
+<td>李</td>
+<td>test(T6/T6b): 合并测试记录——影响卡 2×2 与中国视角推近/高亮通过；补 docs/04 §十七 与交叉验证截图</td>
+</tr>
+<tr>
+<td>12-05 15:29</td>
+<td><code>1f7716f</code></td>
+<td>李</td>
+<td>feat(T6c): 中国影响舞台（地图+卡片合体联动）+ 预览页与冒烟测试；docs: §十八 记录与省界数据取舍</td>
+</tr>
+<tr>
+<td>12-05 15:42</td>
+<td><code>1d47552</code></td>
+<td>李</td>
+<td>fix(T6/T6c): 修复交叉验证 5 条（角标移面板底/destroy/重复 id/inert/文档契约）与 T6c 点卡不重绘高亮；docs: §十九 记录</td>
+</tr>
+<tr>
+<td>12-05 14:16</td>
+<td><code>806192d</code></td>
+<td>尹</td>
+<td>feat(T9): 完成挑战状态机与失败判定</td>
+</tr>
+<tr>
+<td>12-05 18:46</td>
+<td><code>6d6a874</code></td>
+<td>尹</td>
+<td>feat(T10): 四幕主线与成功门槛</td>
+</tr>
+<tr>
+<td>12-05 21:23</td>
+<td><code>e951bc2</code></td>
+<td>李</td>
+<td>fix(T10): 成功门槛改为 S 或 A（无失败卡）；A 档按钮改「再调一次」；证书日期实时；docs 同步</td>
+</tr>
+<tr>
+<td>12-05 21:29</td>
+<td><code>5c61315</code></td>
+<td>李</td>
+<td>fix(T9): 挑战模式成功（S/A 无失败）后新增「看看中国影响」入口，复用 T6c 舞台；verify:t9 补 4 项断言；docs 记录</td>
+</tr>
+<tr>
+<td>12-05 21:38</td>
+<td><code>05a4595</code></td>
+<td>李</td>
+<td>feat(UX): 去掉顶部主线入口；挑战成功/演示完成弹恭喜窗并直达中国影响（T6c）；verify:t9 更新；docs §二十二</td>
+</tr>
+<tr>
+<td>12-05 22:11</td>
+<td><code>19b2945</code></td>
+<td>李</td>
+<td>fix(T6c/T9): 省界换 DataV 数据补全并修复停稳后省界不可见；恭喜窗改阻塞式（挑战双按钮/演示单按钮）</td>
+</tr>
+<tr>
+<td>12-05 22:28</td>
+<td><code>32604b0</code></td>
+<td>李</td>
+<td>feat(T6c): 移除省界图层，国界轮廓改用 DataV 国家边界并平滑海岸线</td>
+</tr>
+<tr>
+<td>12-05 23:44</td>
+<td><code>43476b9</code></td>
+<td>李</td>
+<td>feat(UX): 开场屏/结尾屏/过渡卡细化（用户侧）；fix(a11y): 焦点陷阱+背景 inert+结尾屏焦点回补+舞台快捷键守卫</td>
+</tr>
+<tr>
+<td>12-05 23:47</td>
+<td><code>3c907ae</code></td>
+<td>李</td>
+<td>docs: 增加「怎么打开」快捷说明与 打开作品.bat（双击构建并打开单文件版）</td>
+</tr>
+<tr>
+<td>12-05 23:57</td>
+<td><code>ee23e8c</code></td>
+<td>李</td>
+<td>deploy: GitHub Pages 发布单文件版到 /docs</td>
+</tr>
+<tr>
+<td>12-05 23:57</td>
+<td><code>7410d81</code></td>
+<td>李</td>
+<td>deploy: 关闭 Jekyll 处理</td>
+</tr>
+<tr>
+<td>12-06 00:16</td>
+<td><code>d67f648</code></td>
+<td>李</td>
+<td>test(T11): 端到端集成冒烟 42 项全绿；修复退出领取证书后演示未回起点；verify:a11y 入库；docs/04 §二十六</td>
+</tr>
+<tr>
+<td>12-06 00:16</td>
+<td><code>6c029ca</code></td>
+<td>李</td>
+<td>deploy: 同步 T11 版单文件到 /docs（退出证书后演示重置修复）</td>
+</tr>
+</tbody>
+</table>
+<p><strong>提交统计</strong>（<code>git log --numstat</code> 汇总）：</p>
+<table>
+<thead>
+<tr>
+<th>维度</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>总提交</td>
+<td>44 次（李 36 + 李网页 4 + 尹 4）</td>
+</tr>
+<tr>
+<td>历史累计</td>
+<td>+19,072 / −2,161 行，涉及 109 个文件</td>
+</tr>
+<tr>
+<td>当前代码规模</td>
+<td><code>src</code> 7,962 行 / 20 文件；<code>tools</code> 1,938 行 / 11 文件；<code>test</code> 238 行；<code>preview</code> 1,514 行</td>
+</tr>
+<tr>
+<td>文档规模</td>
+<td>过程文档 6 份、技术验证记录 26 节、文案清单 26 节、Gemini prompt 2 份、截图素材 29 张</td>
+</tr>
+<tr>
+<td>单文件产物</td>
+<td><code>dist/index.html</code> 330.42 kB（gzip 123.11 kB），零外部请求</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>七、质量与测试</h2>
+<table>
+<thead>
+<tr>
+<th>类别</th>
+<th>命令</th>
+<th>内容</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>模型</td>
+<td><code>npm run test:model</code></td>
+<td>M1–M6：零强迫有界 / 完整循环 / 周期 2–7 年 / 复刻 2026 / ONI 误差 / 库存语义</td>
+<td>6 项全过</td>
+</tr>
+<tr>
+<td>内容</td>
+<td><code>npm run test:content</code></td>
+<td>4 张发现卡、5 张失败卡、4 张影响卡、8 个事件：字段、字数、来源、日期</td>
+<td>35 项全过</td>
+</tr>
+<tr>
+<td>挑战</td>
+<td><code>npm run test:challenge</code></td>
+<td>S/A/F1–F5 七条路线 + 重试规则（33 条断言）</td>
+<td>全过</td>
+</tr>
+<tr>
+<td>真浏览器 E2E</td>
+<td><code>verify:render</code> / <code>verify:t8</code> / <code>verify:t9</code> / <code>verify:t10</code> / <code>verify:t11</code> / <code>verify:a11y</code></td>
+<td>渲染/沙盒/挑战/主线/端到端/键盘可达性</td>
+<td>10+16+39+29+42+22 = 158 项全过</td>
+</tr>
+<tr>
+<td>构建</td>
+<td><code>npm run build</code></td>
+<td>tsc + 单文件打包</td>
+<td>330.42 kB（gzip 123.11）</td>
+</tr>
+<tr>
+<td>线上</td>
+<td>GitHub Pages</td>
+<td>线上 sha256 与本地构建逐字节一致 + headless 冒烟</td>
+<td>通过</td>
+</tr>
+</tbody>
+</table>
+<p>数据来源与边界：</p>
+<ul>
+<li>时间轴主数据：NOAA CPC ONI（3 个月滑动平均，1950–2026-11）；2026 年 SON +2.73，超过 2015-16 的 +2.59（历史最高）。</li>
+<li>2026 年背景：WMO 2026 年 11 月更新（1950 年有记录以来最强；12 月–次年 1 月见顶）。</li>
+<li>中国影响：国家气候中心 / 人民日报 2026-12-02 报道（四条：冬季冷暖起伏、南方低温雨雪、后冬偏暖、次年夏季长江流域洪涝风险）。</li>
+<li>地图边界：示意用途、非标准地图；海岸线 Natural Earth（公有领域），国界轮廓 DataV.GeoAtlas（教学演示用）。</li>
+<li>模型是<strong>概念模型</strong>（recharge oscillator），不是预报；页面和文案中明确标注。</li>
+</ul>
+<hr />
+<h2>八、踩坑与解决（Top 10）</h2>
+<ol>
+<li><strong>chart 小数索引致死</strong>：时间轴曲线末端用 <code>points[clamped]</code>（clamped 为小数）→ <code>undefined</code> → 异常抛在 <code>frame()</code> 内 → <code>requestAnimationFrame</code> 链断，第 2 帧起整页冻结（5 秒内月份不动、青色观测线 0 像素）。修复为 <code>i0/i1/frac</code> 插值；并新增 <code>verify:render</code>（7 项）防回归。教训：动画循环里的取数必须做边界与插值，测试必须进真浏览器。</li>
+<li><strong>暖水库存符号与语义矛盾</strong>：首版 <code>dtH</code> 里 <code>+hw·wind</code> 使「强信风充电」反而让库存下降，与文义和文档相反。用户交叉验证发现后，改为 <code>−hw·wind</code> 并重标定（新参数、M6 测试、沙盒实测 0.81→3.11），同时更新所有文案与文档。</li>
+<li><strong>海岸线接缝与破面</strong>：Natural Earth 多边形跨 180° 经线时直接平移会出现覆盖半个视图的矩形块。最终方案：连续经度归一化（西半球 +360，跨 0° 的欧亚非保持原值）+ 视图裁剪 + 面积过滤 + 细长破面过滤；脚本 <code>tools/build-coastline.py</code> 可复现。</li>
+<li><strong>headless 截图「rAF 不推进」是误判</strong>：最初以为是 headless 环境问题，实际是踩坑 #1 的 chart bug。改用 CDP 全量导航 + URL hash 定格（<code>#m=8&amp;paused</code>）后截图稳定。</li>
+<li><strong>测试假通过</strong>：挑战 UI 冒烟曾用中文分句关键词匹配选项（"够强/正常松"），真实 label 是"先攒暖水/松开信风"等，点击落空但未检查 <code>exceptionDetails</code> → 显示通过。改为按真实 label 点击并检查异常。</li>
+<li><strong>同 URL 同 hash 导航不重载</strong>：切换 <code>#challenge</code> / <code>#ending</code> 时页面不会刷新，脚本读到旧状态。用 <code>?r=&lt;timestamp&gt;</code> 破坏缓存 + 轮询断言解决。</li>
+<li><strong>中国地图 5 轮迭代</strong>：省界数据不全（NE 10m 西部大界线缺失）→ 换 DataV 省级数据补全 → 又发现停稳后省界不显示（运动档 bug）→ 用户反馈仍不好看、海岸线锯齿 → 移除省界，国界用 DataV 国家边界 + 10m 海岸线 + 暖光晕。代价是卸掉 582 KB 省级数据，视觉更干净。</li>
+<li><strong>焦点 / inert 竞态</strong>：舞台打开时把背景设 inert，关闭时 <code>showEnding()</code> 的 focus 早于舞台 320ms 销毁，焦点被丢弃到 BODY。修复：Tab 陷阱 + 背景 inert 管理 + 460ms 焦点回补 + <code>.cis</code> 快捷键守卫。</li>
+<li><strong>退出领证后演示停在旧帧</strong>：<code>setMode("demo")</code> 不重置时间轴，演示停在挑战期间的冻结画面。修复：退出时 <code>reset()</code> 回 2025-10 自动播放。</li>
+<li><strong>GitHub 网络抖动</strong>：push 多次 <code>Recv failure / Failed to connect github.com:443</code>；改用 <code>GIT_HTTP_VERSION=HTTP/1.1 git -c http.version=HTTP/1.1 push</code> 并重试；Pages 发布还要等 build 完成，脚本用轮询 + 线上 sha256 校验。</li>
+</ol>
+<hr />
+<h2>九、如何运行与复现</h2>
+<pre><code class="language-bash">npm install
+npm run build          # 类型检查 + 打包出 dist/index.html（单文件、离线可跑）
+# 直接双击 dist/index.html 即可体验；也可以：
+npm run dev            # 本地开发服务器 http://127.0.0.1:5173
+</code></pre>
+<ul>
+<li>Windows 用户可直接双击仓库根目录的 <code>打开作品.bat</code>（自动构建并打开单文件版）。</li>
+<li>在线体验：<a href="https://liqianchuan32-maker.github.io/El-Ni-o-Demonstrator/">https://liqianchuan32-maker.github.io/El-Ni-o-Demonstrator/</a></li>
+<li>直达入口：<code>#demo</code> 演示 / <code>#challenge</code> 挑战 / <code>#sandbox</code> 沙盒 / <code>#ending</code> 结尾 / <code>#m=14&amp;paused</code> 定格末日。</li>
+</ul>
+<p>测试与回归（需要本机 Edge）：</p>
+<pre><code class="language-bash">npm run test:model &amp;&amp; npm run test:content &amp;&amp; npm run test:challenge
+npm run verify:render &amp;&amp; npm run verify:t8 &amp;&amp; npm run verify:t9
+npm run verify:t10 &amp;&amp; npm run verify:t11 &amp;&amp; npm run verify:a11y
+</code></pre>
+<hr />
+<h2>十、提交物清单与后续</h2>
+<table>
+<thead>
+<tr>
+<th>提交物</th>
+<th>状态</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>代码仓库</td>
+<td>✅</td>
+<td><a href="https://github.com/liqianchuan32-maker/El-Ni-o-Demonstrator">https://github.com/liqianchuan32-maker/El-Ni-o-Demonstrator</a></td>
+</tr>
+<tr>
+<td>在线演示</td>
+<td>✅</td>
+<td>GitHub Pages：<a href="https://liqianchuan32-maker.github.io/El-Ni-o-Demonstrator/">https://liqianchuan32-maker.github.io/El-Ni-o-Demonstrator/</a></td>
+</tr>
+<tr>
+<td>制作过程文档</td>
+<td>✅</td>
+<td>本文档（<code>docs/06-制作过程文档.md</code>），含完整过程、成员介绍、分工、GitHub 上传记录</td>
+</tr>
+<tr>
+<td>1–3 分钟演示视频</td>
+<td>⏳ 待录制</td>
+<td>分镜见 <code>docs/02</code> §3（四幕），演示路径：开场 → 演示模式 → 挑战模式 S → 恭喜窗 → 中国影响 → 结尾屏 → 证书</td>
+</tr>
+<tr>
+<td>答辩准备</td>
+<td>⏳</td>
+<td>常见问题与数据口径已在 <code>docs/04</code> 记录，可整理成答辩问答</td>
+</tr>
+</tbody>
+</table>
+<p>后续计划：T12 邀请 3 位非专业同学试玩并记录问题；T15 录制演示视频（标注自动/手动/模拟与加速倍数）；T16 答辩演练。</p>
+<hr />
+<h2>附录 A：仓库结构</h2>
+<pre><code>├── 打开作品.bat              # Windows 双击：构建并打开单文件版
+├── src/
+│   ├── core/                 # model.ts（recharge oscillator）、challenge.ts、challengeRun.ts
+│   ├── data/                 # content.ts（内容数据）、oni.ts（NOAA ONI 真实数据）
+│   ├── scene/                # pacific.ts（太平洋场景）、coastline.ts、china-view.ts
+│   ├── components/           # DiscoveryCard、Certificate、ChinaImpactCard/Stage 等
+│   ├── ui/chart.ts           # 三线时间轴
+│   └── main.ts               # 模式、流程、弹窗、键盘、证书
+├── tools/                    # 数据构建脚本 + 6 套真浏览器回归脚本
+├── test/                     # 模型 / 挑战状态机测试
+├── docs/                     # 01 选题、02 方案、03 任务板、04 技术验证记录、05 文案、06 本文档
+│   ├── assets/               # 过程截图（29 张）
+│   └── prompts/              # 给 Gemini 的可复制 prompt
+└── dist/index.html           # 单文件构建产物（离线可跑）
+</code></pre>
+<h2>附录 B：外部数据与参考</h2>
+<ul>
+<li>NOAA CPC ONI：<a href="https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt">https://www.cpc.ncep.noaa.gov/data/indices/oni.ascii.txt</a></li>
+<li>WMO El Niño/La Niña Update (November 2026)：<a href="https://wmo.int/resources/publication-series/el-ninola-nina-updates/november-2026">https://wmo.int/resources/publication-series/el-ninola-nina-updates/november-2026</a></li>
+<li>国家气候中心 / 人民日报 2026-12-02 报道（中国影响四条）</li>
+<li>Natural Earth（公有领域）：<a href="https://www.naturalearthdata.com/">https://www.naturalearthdata.com/</a></li>
+<li>DataV.GeoAtlas 行政区划（教学演示用）：<a href="https://geo.datav.aliyun.com/">https://geo.datav.aliyun.com/</a></li>
+<li>IPCC AR6：海洋吸收了全球变暖约 90% 的余热（结尾屏引用）</li>
+</ul>
+</div>
+</body>
+</html>
